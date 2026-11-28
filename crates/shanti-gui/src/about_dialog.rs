@@ -1,32 +1,37 @@
 use adw::prelude::*;
-use gtk::AboutDialog as GtkAboutDialog;
+use adw::AboutDialog as AdwAboutDialog;
 
 pub struct AboutDialog {
-    pub window: adw::Window,
+    pub dialog: AdwAboutDialog,
 }
 
 impl AboutDialog {
     pub fn new() -> Self {
-        let about = GtkAboutDialog::new();
-        about.set_program_name(Some("Shanti Keyboard"));
-        about.set_version(Some(
-            option_env!("SHANTI_VERSION").unwrap_or(env!("CARGO_PKG_VERSION")),
-        ));
-        about.set_website(Some("https://github.com/hasanmuammar/Shanti-Keyboard"));
-        about.set_comments(Some("Bangla input method for GNOME and IBus"));
-        about.set_license_type(gtk::License::Gpl30);
-
-        let window = adw::Window::builder()
-            .title("About Shanti Keyboard")
-            .modal(true)
-            .default_width(460)
-            .default_height(320)
+        let dialog = AdwAboutDialog::builder()
+            .application_name("Shanti Keyboard")
+            .version(option_env!("SHANTI_VERSION").unwrap_or(env!("CARGO_PKG_VERSION")))
+            .developer_name("Muhammad Mominul Huque and contributors")
+            .website("https://github.com/hasanmuammar/Shanti-Keyboard")
+            .issue_url("https://github.com/hasanmuammar/Shanti-Keyboard/issues")
+            .comments("Bangla input method for GNOME and IBus")
+            .license_type(gtk::License::Gpl30)
+            .application_icon("org.shanti.ShantiIbus")
             .build();
 
-        window.set_content(Some(&about));
-        window.present();
+        dialog.add_credit_section(
+            Some("Contributors"),
+            &["Muhammad Mominul Huque", "Shanti Keyboard Contributors"],
+        );
 
-        Self { window }
+        Self { dialog }
+    }
+
+    pub fn present<P: IsA<gtk::Widget>>(&self, parent: Option<&P>) {
+        if let Some(p) = parent {
+            self.dialog.present(Some(p));
+        } else {
+            self.dialog.present(gtk::Widget::NONE);
+        }
     }
 }
 

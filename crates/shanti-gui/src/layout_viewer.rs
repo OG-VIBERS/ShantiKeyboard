@@ -11,6 +11,7 @@ use shanti_layout::{decode_image, LayoutFile, LayoutKind};
 #[derive(Clone)]
 pub struct LayoutViewer {
     content: GtkBox,
+    header_box: GtkBox,
     stack: ViewStack,
     keyboard_widget: Rc<KeyboardWidget>,
     image_box: GtkBox,
@@ -35,27 +36,34 @@ impl LayoutViewer {
         stack.add_titled(&image_box, Some("image"), "Image");
 
         let header_box = GtkBox::new(Orientation::Horizontal, 6);
-        header_box.set_hexpand(false);
+        header_box.set_hexpand(true);
         header_box.set_margin_top(6);
-        header_box.set_margin_start(6);
-        header_box.set_margin_end(6);
+        header_box.set_margin_start(12);
+        header_box.set_margin_end(12);
         header_box.set_margin_bottom(6);
-        header_box.set_halign(gtk::Align::End);
 
-        let normal_button = Button::with_label("Normal");
-        normal_button.add_css_class("flat");
+        // Segmented buttons for Normal / AltGr view
+        let segment_box = GtkBox::new(Orientation::Horizontal, 0);
+        segment_box.add_css_class("linked");
+        segment_box.set_hexpand(true);
+        segment_box.set_halign(gtk::Align::Center);
+
+        let normal_button = Button::with_label("Normal View");
         normal_button.set_sensitive(false);
 
-        let altgr_button = Button::with_label("AltGr");
-        altgr_button.add_css_class("flat");
+        let altgr_button = Button::with_label("AltGr View");
         altgr_button.set_sensitive(false);
 
-        let about_button = Button::with_label("About");
+        segment_box.append(&normal_button);
+        segment_box.append(&altgr_button);
+
+        let about_button = Button::from_icon_name("dialog-information-symbolic");
+        about_button.set_tooltip_text(Some("About this Layout"));
         about_button.add_css_class("flat");
+        about_button.set_halign(gtk::Align::End);
         about_button.set_sensitive(false);
 
-        header_box.append(&normal_button);
-        header_box.append(&altgr_button);
+        header_box.append(&segment_box);
         header_box.append(&about_button);
 
         // Layer switching is internal to the viewer, like the Qt header bar's
@@ -65,8 +73,8 @@ impl LayoutViewer {
         let altgr_c = altgr_button.clone();
         normal_button.connect_clicked(move |_| {
             keyboard_c.set_mode(Mode::Normal);
-            normal_c.add_css_class("raised");
-            altgr_c.remove_css_class("raised");
+            normal_c.add_css_class("suggested-action");
+            altgr_c.remove_css_class("suggested-action");
         });
 
         let keyboard_c2 = Rc::clone(&keyboard_widget);
@@ -74,8 +82,8 @@ impl LayoutViewer {
         let altgr_c2 = altgr_button.clone();
         altgr_button.connect_clicked(move |_| {
             keyboard_c2.set_mode(Mode::AltGr);
-            altgr_c2.add_css_class("raised");
-            normal_c2.remove_css_class("raised");
+            altgr_c2.add_css_class("suggested-action");
+            normal_c2.remove_css_class("suggested-action");
         });
 
         stack.set_hhomogeneous(false);
@@ -87,6 +95,7 @@ impl LayoutViewer {
 
         Self {
             content,
+            header_box,
             stack,
             keyboard_widget,
             image_box,
@@ -119,19 +128,27 @@ impl LayoutViewer {
                 let keymap = layout.keymap();
                 self.keyboard_widget.set_keymap(keymap);
                 self.stack.set_visible_child_name("keyboard");
+                self.normal_button.set_visible(true);
                 self.normal_button.set_sensitive(true);
                 let has_altgr = self.keyboard_widget.has_altgr();
+                self.altgr_button.set_visible(has_altgr);
                 self.altgr_button.set_sensitive(has_altgr);
                 self.about_button.set_sensitive(true);
+                self.header_box.set_visible(true);
                 self.keyboard_widget.set_mode(Mode::Normal);
-                self.normal_button.add_css_class("raised");
-                self.altgr_button.remove_css_class("raised");
+                self.normal_button.add_css_class("suggested-action");
+                self.altgr_button.remove_css_class("suggested-action");
             }
             LayoutKind::Phonetic | LayoutKind::Khipro => {
                 self.stack.set_visible_child_name("image");
                 self.normal_button.set_sensitive(false);
                 self.altgr_button.set_sensitive(false);
                 self.about_button.set_sensitive(true);
+                // Phonetic layouts only have a single instructional view: hide the layer buttons,
+                // keep the about button accessible.
+                self.normal_button.set_visible(false);
+                self.altgr_button.set_visible(false);
+                self.header_box.set_visible(true);
                 self.render_image(layout.desc().image.clone());
             }
         }
@@ -167,8 +184,6 @@ impl LayoutViewer {
             return;
         };
 
-        // gtk4's gdk-pixbuf 0.21 PixbufLoader and Picture::for_pixbuf share the
-        // same Pixbuf type, so no cross-version conversion is needed.
         let picture = Picture::for_pixbuf(&pixbuf);
         picture.set_hexpand(true);
         picture.set_vexpand(true);
@@ -187,4 +202,10 @@ fn placeholder(text: &str) -> Label {
     label.set_halign(gtk::Align::Center);
     label.set_valign(gtk::Align::Center);
     label
+}
+
+impl Default for LayoutViewer {
+    fn default() -> Self {
+        Self::new()
+    }
 }

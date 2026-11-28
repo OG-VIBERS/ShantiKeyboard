@@ -3,18 +3,26 @@ mod about_file;
 mod auto_correct_dialog;
 mod keyboard;
 mod layout_converter;
+mod layout_manager;
 mod layout_viewer;
 mod platform_config;
 mod settings_dialog;
 mod top_bar;
 
+use std::cell::RefCell;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
+use std::rc::Rc;
 
 use adw::prelude::*;
-use adw::{Application, ApplicationWindow, HeaderBar};
-use gtk::{Box as GtkBox, Button, Label, Orientation};
+use adw::{AlertDialog, Application, ApplicationWindow, HeaderBar};
+use gtk::{
+    gio, Box as GtkBox, Button, FileDialog, FileFilter, Image, Label, Orientation, Popover,
+    Separator,
+};
 use shanti_config::Settings;
+
+use crate::layout_converter::{ConversionResult, LayoutConverter};
 
 const REQUIRED_FILES: &[&str] = &[
     "layouts/avrophonetic.json",
@@ -28,8 +36,8 @@ fn print_help() {
     println!("Shanti Keyboard\n\nUsage: shanti-gui-rust [OPTIONS]\n\nOptions:\n      --version     Print version information\n      --check-data  Check installed layout and dictionary data\n  -h, --help        Print this help");
 }
 
-/// Human-readable snapshot of the typed store, shown in the shell until
-/// the full settings panel lands. Kept pure so it can be tested headless.
+/// Human-readable snapshot of the typed store, kept pure so it can be tested headless.
+#[allow(dead_code)]
 fn settings_summary(settings: &Settings) -> String {
     format!(
         "Layout: {} ({})\nANSI encoding: {}\nTray info count: {}\nTop bar: {} at ({}, {})",
@@ -64,6 +72,113 @@ fn check_data(root: &Path) -> Result<(), Vec<PathBuf>> {
     } else {
         Err(missing)
     }
+}
+
+fn show_alert(parent: &gtk::Window, heading: &str, body: &str) {
+    let dialog = AlertDialog::builder().heading(heading).body(body).build();
+    dialog.add_response("ok", "OK");
+    dialog.set_default_response(Some("ok"));
+    dialog.present(Some(parent));
+}
+
+fn load_active_layout_into_viewer(
+    viewer: &Rc<RefCell<layout_viewer::LayoutViewer>>,
+    window: &adw::Window,
+) {
+    let settings = Settings::load().unwrap_or_default();
+    let layouts = layout_manager::discover_layouts();
+    if let Some(path) = layout_manager::resolve_active_layout_file(&settings, &layouts) {
+        if let Ok(text) = std::fs::read_to_string(&path) {
+            let mut v = viewer.borrow_mut();
+            v.set_layout(&text);
+            if let Some(desc) = v.desc() {
+                window.set_title(Some(&format!("{} :: Keyboard Layout Viewer", desc.name)));
+            }
+        }
+    }
+}
+
+fn create_layout_viewer_window() -> (adw::Window, Rc<RefCell<layout_viewer::LayoutViewer>>) {
+    let viewer = Rc::new(RefCell::new(layout_viewer::LayoutViewer::new()));
+    let dialog = adw::Window::builder()
+        .title("Keyboard Layout Viewer")
+        .default_width(914)
+        .default_height(400)
+        .content(viewer.borrow().content())
+        .build();
+    dialog.set_hide_on_close(true);
+
+    let viewer_c = Rc::clone(&viewer);
+    viewer.borrow().about_button().connect_clicked(move |_| {
+        if let Some(desc) = viewer_c.borrow().desc() {
+            about_file::AboutFile::new(desc);
+        }
+    });
+
+    (dialog, viewer)
+}
+
+fn run_install_layout_dialog(parent: &gtk::Window) {
+    let file_dialog = FileDialog::builder()
+        .title("Select Keyboard Layout")
+        .modal(true)
+        .build();
+
+    let all_filter = FileFilter::new();
+    all_filter.set_name(Some("All Supported Layouts (*.avrolayout, *.json)"));
+    all_filter.add_pattern("*.avrolayout");
+    all_filter.add_pattern("*.json");
+
+    let avro_filter = FileFilter::new();
+    avro_filter.set_name(Some("Avro Keyboard 5 Keyboard Layout (*.avrolayout)"));
+    avro_filter.add_pattern("*.avrolayout");
+
+    let json_filter = FileFilter::new();
+    json_filter.set_name(Some("Shanti Keyboard Layout (*.json)"));
+    json_filter.add_pattern("*.json");
+
+    let filters = gio::ListStore::new::<FileFilter>();
+    filters.append(&all_filter);
+    filters.append(&avro_filter);
+    filters.append(&json_filter);
+    file_dialog.set_filters(Some(&filters));
+    file_dialog.set_default_filter(Some(&all_filter));
+
+    let parent_c = parent.clone();
+    file_dialog.open(Some(parent), gio::Cancellable::NONE, move |res| {
+        let Ok(file) = res else {
+            return;
+        };
+        let Some(path) = file.path() else {
+            return;
+        };
+        match LayoutConverter::convert_layout_format(&path) {
+            ConversionResult::Ok => {
+                show_alert(&parent_c, "Shanti Keyboard", "Layout Installed Successfully");
+            }
+            ConversionResult::UnsupportedLayout => {
+                show_alert(
+                    &parent_c,
+                    "Shanti Keyboard",
+                    "Unsupported Layout file!\nShanti Keyboard only supports Avro Keyboard 5 and Shanti JSON layouts.",
+                );
+            }
+            ConversionResult::OpenError => {
+                show_alert(
+                    &parent_c,
+                    "Shanti Keyboard",
+                    "An error occurred while opening the layout file!",
+                );
+            }
+            ConversionResult::SaveError => {
+                show_alert(
+                    &parent_c,
+                    "Shanti Keyboard",
+                    "Error occurred while saving the file!",
+                );
+            }
+        }
+    });
 }
 
 fn run() -> ExitCode {
@@ -113,150 +228,191 @@ fn run() -> ExitCode {
         .application_id("org.shanti.ShantiIbus")
         .build();
     application.connect_activate(|application| {
-        // First-run legacy migration and user-dir bootstrap, then the typed
-        // store shared with the IBus engine. Errors fall back to defaults:
-        // the shell is a control plane, not a required input-method runtime.
+        shanti_paths::ensure_migration();
         shanti_paths::ensure_user_dirs();
         platform_config::setup_input_sources();
         let settings = Settings::load().unwrap_or_default();
         let application = application.clone();
 
+        // Keep an invisible ApplicationWindow registered with `application` so
+        // GTK's unique-instance lifecycle stays anchored while TopBar is active.
         let content = GtkBox::new(Orientation::Vertical, 0);
         content.append(&HeaderBar::new());
-
         let body = GtkBox::new(Orientation::Vertical, 12);
-        body.set_margin_top(32);
-        body.set_margin_bottom(32);
-        body.set_margin_start(32);
-        body.set_margin_end(32);
-
-        let heading = Label::new(Some("Shanti Keyboard"));
-        heading.add_css_class("title-1");
-        let description = Label::new(Some(
-            "GTK application shell. Settings and keyboard controls are being migrated.",
-        ));
-        description.set_wrap(true);
-
+        body.set_margin_top(24);
+        body.set_margin_bottom(24);
+        body.set_margin_start(24);
+        body.set_margin_end(24);
         let summary = Label::new(Some(&settings_summary(&settings)));
         summary.set_wrap(true);
         summary.set_xalign(0.0);
-
-        let settings_button = Button::with_label("Settings");
-        settings_button.add_css_class("suggested-action");
-        settings_button.connect_clicked(move |_| {
-            let dialog = settings_dialog::SettingsDialog::new();
-            dialog.window.present();
-        });
-
-        let view_layout = Button::with_label("View Layout");
-        view_layout.add_css_class("suggested-action");
-        view_layout.connect_clicked(move |_| {
-            let dialog = adw::Window::builder()
-                .title("Keyboard Layout Viewer")
-                .modal(true)
-                .default_width(700)
-                .default_height(500)
-                .build();
-            let mut viewer = layout_viewer::LayoutViewer::new();
-            let root = shanti_paths::engine_data_dir();
-            let layout_path = root.join("layouts/avrophonetic.json");
-            if let Ok(text) = std::fs::read_to_string(&layout_path) {
-                viewer.set_layout(&text);
-            }
-            let viewer_c = viewer.clone();
-            viewer.about_button().connect_clicked(move |_| {
-                if let Some(desc) = viewer_c.desc() {
-                    about_file::AboutFile::new(desc);
-                }
-            });
-            dialog.set_content(Some(&viewer.content().clone()));
-            dialog.present();
-        });
-
-        body.append(&heading);
-        body.append(&description);
         body.append(&summary);
-        body.append(&settings_button);
-        body.append(&view_layout);
         content.append(&body);
 
         let window = ApplicationWindow::builder()
             .application(&application)
             .title("Shanti Keyboard")
-            .default_width(560)
-            .default_height(360)
+            .default_width(480)
+            .default_height(260)
             .content(&content)
             .build();
         window.set_hide_on_close(true);
 
-        // Floating top bar (GTK port of Qt TopBar): frameless, always on top,
-        // draggable, with layout/settings/view-layout/quit actions.
+        let (viewer_win, viewer) = create_layout_viewer_window();
+        let settings_dialog: Rc<RefCell<Option<settings_dialog::SettingsDialog>>> =
+            Rc::new(RefCell::new(None));
+
+        // Floating top bar (GTK port of Qt TopBar).
         let top_bar = top_bar::TopBar::new();
-        let root = shanti_paths::engine_data_dir();
-        let layout_path = root.join("layouts/avrophonetic.json");
 
-        let layout_text = std::fs::read_to_string(&layout_path).ok();
-        let layout_text_viewer = layout_text.clone();
-
+        // View Layout button
+        let viewer_win_c = viewer_win.clone();
+        let viewer_c = Rc::clone(&viewer);
         top_bar.view_btn.connect_clicked(move |_| {
-            let dialog = adw::Window::builder()
-                .title("Keyboard Layout Viewer")
-                .modal(true)
-                .default_width(700)
-                .default_height(500)
-                .build();
-            let mut viewer = layout_viewer::LayoutViewer::new();
-            if let Some(ref text) = layout_text_viewer {
-                viewer.set_layout(text);
-            }
-            let viewer_c = viewer.clone();
-            viewer.about_button().connect_clicked(move |_| {
-                if let Some(desc) = viewer_c.desc() {
-                    about_file::AboutFile::new(desc);
-                }
-            });
-            dialog.set_content(Some(&viewer.content().clone()));
-            dialog.present();
+            load_active_layout_into_viewer(&viewer_c, &viewer_win_c);
+            viewer_win_c.present();
         });
 
+        // Settings button
+        let settings_dialog_c = Rc::clone(&settings_dialog);
         top_bar.settings_btn.connect_clicked(move |_| {
-            let dialog = settings_dialog::SettingsDialog::new();
+            let mut slot = settings_dialog_c.borrow_mut();
+            let dialog = slot.get_or_insert_with(|| {
+                let d = settings_dialog::SettingsDialog::new();
+                d.window().set_hide_on_close(true);
+                d
+            });
             dialog.window().present();
         });
 
+        // Quit button
+        let app_c = application.clone();
         top_bar.shutdown_btn.connect_clicked(move |_| {
-            application.quit();
+            app_c.quit();
         });
 
+        // Layout Selector popover menu (lists all layouts + "Install a layout")
+        let layout_btn_c = top_bar.layout_btn.clone();
+        let viewer_win_l = viewer_win.clone();
+        let viewer_l = Rc::clone(&viewer);
+        let top_bar_win_l = top_bar.window.clone();
         top_bar.layout_btn.connect_clicked(move |_| {
-            let dialog = adw::Window::builder()
-                .title("Keyboard Layout Viewer")
-                .modal(true)
-                .default_width(700)
-                .default_height(500)
-                .build();
-            let mut viewer = layout_viewer::LayoutViewer::new();
-            if let Some(ref text) = layout_text {
-                viewer.set_layout(text);
+            let popover = Popover::new();
+            popover.set_parent(&layout_btn_c);
+            popover.set_has_arrow(true);
+
+            let menu_box = GtkBox::new(Orientation::Vertical, 2);
+            menu_box.set_margin_top(6);
+            menu_box.set_margin_bottom(6);
+            menu_box.set_margin_start(6);
+            menu_box.set_margin_end(6);
+
+            let current_settings = Settings::load().unwrap_or_default();
+            let layouts = layout_manager::discover_layouts();
+
+            for entry in layouts {
+                let row_btn = Button::new();
+                row_btn.add_css_class("flat");
+
+                let row_box = GtkBox::new(Orientation::Horizontal, 8);
+                let check = Image::from_icon_name("object-select-symbolic");
+                check.set_opacity(if entry.name == current_settings.layout_name {
+                    1.0
+                } else {
+                    0.0
+                });
+                let label = Label::new(Some(&entry.name));
+                label.set_xalign(0.0);
+                label.set_hexpand(true);
+                row_box.append(&check);
+                row_box.append(&label);
+                row_btn.set_child(Some(&row_box));
+
+                let popover_c = popover.clone();
+                let viewer_win_i = viewer_win_l.clone();
+                let viewer_i = Rc::clone(&viewer_l);
+                row_btn.connect_clicked(move |_| {
+                    let mut s = Settings::load().unwrap_or_default();
+                    layout_manager::apply_layout_selection(&mut s, &entry);
+                    if viewer_win_i.is_visible() {
+                        load_active_layout_into_viewer(&viewer_i, &viewer_win_i);
+                    }
+                    popover_c.popdown();
+                });
+
+                menu_box.append(&row_btn);
             }
-            let viewer_c = viewer.clone();
-            viewer.about_button().connect_clicked(move |_| {
-                if let Some(desc) = viewer_c.desc() {
-                    about_file::AboutFile::new(desc);
+
+            menu_box.append(&Separator::new(Orientation::Horizontal));
+
+            let install_btn = Button::with_label("Install a layout");
+            install_btn.add_css_class("flat");
+            let popover_c2 = popover.clone();
+            let parent_win = top_bar_win_l.clone();
+            install_btn.connect_clicked(move |_| {
+                popover_c2.popdown();
+                run_install_layout_dialog(&parent_win);
+            });
+            menu_box.append(&install_btn);
+
+            popover.set_child(Some(&menu_box));
+            popover.popup();
+        });
+
+        // Icon popover menu (About current keyboard layout / About Shanti Keyboard)
+        let icon_btn_c = top_bar.icon_btn.clone();
+        let top_bar_win_i = top_bar.window.clone();
+        top_bar.icon_btn.connect_clicked(move |_| {
+            let popover = Popover::new();
+            popover.set_parent(&icon_btn_c);
+            popover.set_has_arrow(true);
+
+            let menu_box = GtkBox::new(Orientation::Vertical, 2);
+            menu_box.set_margin_top(6);
+            menu_box.set_margin_bottom(6);
+            menu_box.set_margin_start(6);
+            menu_box.set_margin_end(6);
+
+            if platform_config::should_show_tray_icon() {
+                let hide_btn = Button::with_label("Hide this TopBar");
+                hide_btn.add_css_class("flat");
+                let popover_c = popover.clone();
+                let win_c = top_bar_win_i.clone();
+                hide_btn.connect_clicked(move |_| {
+                    popover_c.popdown();
+                    win_c.set_visible(false);
+                });
+                menu_box.append(&hide_btn);
+            }
+
+            let about_layout_btn = Button::with_label("About current keyboard layout");
+            about_layout_btn.add_css_class("flat");
+            let popover_c = popover.clone();
+            about_layout_btn.connect_clicked(move |_| {
+                popover_c.popdown();
+                let s = Settings::load().unwrap_or_default();
+                if let Some(desc) = layout_manager::load_active_layout_desc(&s) {
+                    about_file::AboutFile::new(&desc);
                 }
             });
-            dialog.set_content(Some(&viewer.content().clone()));
-            dialog.present();
-        });
+            menu_box.append(&about_layout_btn);
 
-        top_bar.icon_btn.connect_clicked(move |_| {
-            let dialog = about_dialog::AboutDialog::new();
-            dialog.window.present();
+            let about_app_btn = Button::with_label("About Shanti Keyboard");
+            about_app_btn.add_css_class("flat");
+            let popover_c2 = popover.clone();
+            let win_c2 = top_bar_win_i.clone();
+            about_app_btn.connect_clicked(move |_| {
+                popover_c2.popdown();
+                let dialog = about_dialog::AboutDialog::new();
+                dialog.present(Some(&win_c2));
+            });
+            menu_box.append(&about_app_btn);
+
+            popover.set_child(Some(&menu_box));
+            popover.popup();
         });
 
         top_bar.present();
-
-        window.present();
     });
     application.run().into()
 }

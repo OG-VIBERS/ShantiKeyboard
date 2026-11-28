@@ -471,7 +471,7 @@ fn save_layout(layout: Value, path: &PathBuf) -> ConversionResult {
 }
 
 /// Open and convert a layout file at `path`. Handles v1, v2, v3, and Avro XML.
-pub fn convert_layout_format_file(path: &PathBuf) -> ConversionResult {
+pub fn convert_layout_format_file(path: &Path) -> ConversionResult {
     let text = match std::fs::read_to_string(path) {
         Ok(t) => t,
         Err(_) => return ConversionResult::OpenError,
@@ -479,7 +479,8 @@ pub fn convert_layout_format_file(path: &PathBuf) -> ConversionResult {
 
     // Detect Avro XML layout
     if text.trim_start().starts_with("<?xml") || text.trim_start().starts_with("<Avro") {
-        let save_path = user_save_path(path);
+        let mut save_path = user_save_path(path);
+        save_path.set_extension("json");
         return convert_avro_layout(&text, &save_path);
     }
 
@@ -494,7 +495,8 @@ pub fn convert_layout_format_file(path: &PathBuf) -> ConversionResult {
         .and_then(Value::as_str)
         .unwrap_or("");
 
-    let save_path = user_save_path(path);
+    let mut save_path = user_save_path(path);
+    save_path.set_extension("json");
 
     match version {
         "1" => convert_layout_format(layout, &save_path),
@@ -515,14 +517,14 @@ fn user_save_path(path: &Path) -> PathBuf {
     let file_name = path
         .file_name()
         .and_then(|n| n.to_str())
-        .unwrap_or("layout");
+        .unwrap_or("layout.json");
     layouts_dir.join(file_name)
 }
 
 pub struct LayoutConverter;
 
 impl LayoutConverter {
-    pub fn convert_layout_format(path: &PathBuf) -> ConversionResult {
+    pub fn convert_layout_format(path: &Path) -> ConversionResult {
         convert_layout_format_file(path)
     }
 }

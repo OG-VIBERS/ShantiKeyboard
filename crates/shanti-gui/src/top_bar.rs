@@ -29,15 +29,15 @@ impl TopBar {
 
         let icon_btn = Button::from_icon_name("org.shanti.ShantiIbus");
         icon_btn.add_css_class("pill");
-        icon_btn.set_tooltip_text(Some("About Shanti Keyboard"));
+        icon_btn.set_tooltip_text(Some("Menu (drag to move)"));
 
         let layout_btn = Button::from_icon_name("input-keyboard");
         layout_btn.add_css_class("pill");
-        layout_btn.set_tooltip_text(Some("Keyboard Layout"));
+        layout_btn.set_tooltip_text(Some("Change Layout"));
 
         let view_btn = Button::from_icon_name("accessories-text-editor");
         view_btn.add_css_class("pill");
-        view_btn.set_tooltip_text(Some("View Layout"));
+        view_btn.set_tooltip_text(Some("View information about the current layout"));
 
         let settings_btn = Button::from_icon_name("preferences-system");
         settings_btn.add_css_class("pill");

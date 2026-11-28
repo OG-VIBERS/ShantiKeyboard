@@ -3,32 +3,104 @@ use std::rc::Rc;
 
 use crate::auto_correct_dialog::AutoCorrectDialog;
 use adw::prelude::*;
-use adw::{ActionRow, ComboRow, PreferencesGroup, PreferencesPage, PreferencesWindow};
-use gtk::{Button, StringList, Switch};
+use adw::{ActionRow, AlertDialog, ComboRow, PreferencesGroup, PreferencesPage, PreferencesWindow};
+use gtk::{gio, Button, StringList, Switch};
 use shanti_config::Settings;
+use shanti_desktop::{
+    has_managed_files, install, is_applicable, remove, setup_needed_files, DesktopEnvironment,
+    Error, Paths, ServiceControl, SERVICE_UNIT,
+};
 
-use shanti_desktop::{install_files, remove_files, Error, Paths};
-
-/// A stub `ServiceControl` used until the GTK panel wires up a real
-/// DBus/systemd backend. It records calls so tests can assert on them.
+/// Real `ServiceControl` backed by `org.freedesktop.systemd1` over the session
+/// D-Bus via `gio::DBusProxy`, matching the retired Qt `FlatpakIbusIntegration`.
 #[derive(Default)]
-pub struct StubService {
-    pub calls: RefCell<Vec<String>>,
+pub struct GioSystemdService;
+
+impl GioSystemdService {
+    fn manager_proxy(&self) -> Result<gio::DBusProxy, Error> {
+        gio::DBusProxy::for_bus_sync(
+            gio::BusType::Session,
+            gio::DBusProxyFlags::NONE,
+            None,
+            "org.freedesktop.systemd1",
+            "/org/freedesktop/systemd1",
+            "org.freedesktop.systemd1.Manager",
+            gio::Cancellable::NONE,
+        )
+        .map_err(|_| Error::ServiceUnavailable)
+    }
 }
 
-impl shanti_desktop::ServiceControl for StubService {
+impl ServiceControl for GioSystemdService {
     fn is_active(&self) -> Result<bool, Error> {
-        self.calls.borrow_mut().push("is_active".to_string());
-        Ok(false)
+        let manager = self.manager_proxy()?;
+        let unit_reply = manager
+            .call_sync(
+                "GetUnit",
+                Some(&(SERVICE_UNIT,).to_variant()),
+                gio::DBusCallFlags::NONE,
+                -1,
+                gio::Cancellable::NONE,
+            )
+            .map_err(|_| Error::ServiceUnavailable)?;
+
+        let unit_path = unit_reply
+            .child_value(0)
+            .str()
+            .ok_or(Error::ServiceUnavailable)?
+            .to_string();
+
+        let props = gio::DBusProxy::for_bus_sync(
+            gio::BusType::Session,
+            gio::DBusProxyFlags::NONE,
+            None,
+            "org.freedesktop.systemd1",
+            &unit_path,
+            "org.freedesktop.DBus.Properties",
+            gio::Cancellable::NONE,
+        )
+        .map_err(|_| Error::ServiceUnavailable)?;
+
+        let state_reply = props
+            .call_sync(
+                "Get",
+                Some(&("org.freedesktop.systemd1.Unit", "ActiveState").to_variant()),
+                gio::DBusCallFlags::NONE,
+                -1,
+                gio::Cancellable::NONE,
+            )
+            .map_err(|_| Error::ServiceUnavailable)?;
+
+        let boxed = state_reply.child_value(0);
+        let inner = boxed.as_variant().unwrap_or(boxed);
+        Ok(inner.str() == Some("active"))
     }
 
     fn reload(&self) -> Result<(), Error> {
-        self.calls.borrow_mut().push("reload".to_string());
+        let manager = self.manager_proxy()?;
+        manager
+            .call_sync(
+                "Reload",
+                None,
+                gio::DBusCallFlags::NONE,
+                -1,
+                gio::Cancellable::NONE,
+            )
+            .map_err(|_| Error::ServiceUnavailable)?;
         Ok(())
     }
 
     fn restart_unit(&self) -> Result<(), Error> {
-        self.calls.borrow_mut().push("restart_unit".to_string());
+        let manager = self.manager_proxy()?;
+        manager
+            .call_sync(
+                "RestartUnit",
+                Some(&(SERVICE_UNIT, "replace").to_variant()),
+                gio::DBusCallFlags::NONE,
+                -1,
+                gio::Cancellable::NONE,
+            )
+            .map_err(|_| Error::ServiceUnavailable)?;
         Ok(())
     }
 }
@@ -86,6 +158,57 @@ fn add_combo(
     });
 
     row
+}
+
+fn show_status_dialog(parent: &PreferencesWindow, heading: &str, body: &str) {
+    let dialog = AlertDialog::builder().heading(heading).body(body).build();
+    dialog.add_response("ok", "OK");
+    dialog.set_default_response(Some("ok"));
+    dialog.present(Some(parent));
+}
+
+fn refresh_ibus_status(
+    service: &GioSystemdService,
+    status_row: &ActionRow,
+    setup_button: &Button,
+    remove_button: &Button,
+) {
+    let desktop = crate::platform_config::detect_desktop_environment();
+    let desktop_name = crate::platform_config::desktop_environment_to_string(desktop);
+    let desktop_kind = match desktop {
+        crate::platform_config::DesktopEnvironment::Gnome => DesktopEnvironment::Gnome,
+        crate::platform_config::DesktopEnvironment::Other => DesktopEnvironment::Other,
+    };
+    let flatpak_id = std::env::var("FLATPAK_ID").ok();
+    let applicable = is_applicable(flatpak_id.as_deref(), desktop_kind);
+
+    let Ok(paths) = Paths::from_env() else {
+        status_row.set_subtitle("Failed to determine user paths");
+        setup_button.set_sensitive(false);
+        remove_button.set_sensitive(false);
+        return;
+    };
+
+    let managed = has_managed_files(&paths).unwrap_or(false);
+    let files_needed = setup_needed_files(&paths).unwrap_or(true);
+    let active = service.is_active().unwrap_or(false);
+
+    if !applicable {
+        status_row.set_subtitle(&format!(
+            "{desktop_name} · Only applicable inside the GNOME Flatpak"
+        ));
+    } else if files_needed || !active {
+        status_row.set_subtitle(&format!(
+            "{desktop_name} · Not configured, or GNOME IBus service is unavailable"
+        ));
+    } else {
+        status_row.set_subtitle(&format!(
+            "{desktop_name} · Configured (GNOME IBus service active)"
+        ));
+    }
+
+    setup_button.set_sensitive(applicable);
+    remove_button.set_sensitive(applicable && managed);
 }
 
 pub struct SettingsDialog {
@@ -259,12 +382,8 @@ impl SettingsDialog {
         ibus_group.set_title("Integration");
         ibus.add(&ibus_group);
 
-        let desktop = crate::platform_config::desktop_environment_to_string(
-            crate::platform_config::detect_desktop_environment(),
-        );
         let status_row = ActionRow::new();
         status_row.set_title("Integration status");
-        status_row.set_subtitle(&format!("{desktop} · Not installed"));
         ibus_group.add(&status_row);
 
         let setup_button = Button::with_label("Set up / repair");
@@ -273,6 +392,7 @@ impl SettingsDialog {
         ibus_group.add(&setup_button);
 
         let remove_button = Button::with_label("Remove integration");
+        remove_button.add_css_class("destructive-action");
         remove_button.set_hexpand(true);
         remove_button.set_halign(gtk::Align::End);
         ibus_group.add(&remove_button);
@@ -282,29 +402,45 @@ impl SettingsDialog {
         window.add(&fixed);
         window.add(&ibus);
 
-        // Wire up IBus integration buttons. Both actions only touch files here;
-        // the systemd/DBus half belongs to the concrete ServiceControl backend.
-        let service = Rc::new(StubService::default());
+        let service = Rc::new(GioSystemdService);
+        refresh_ibus_status(&service, &status_row, &setup_button, &remove_button);
+
         let status_row_c = status_row.clone();
         let setup_button_c = setup_button.clone();
         let remove_button_c = remove_button.clone();
         let service_c = Rc::clone(&service);
+        let window_c = window.clone();
         setup_button.connect_clicked(move |_| {
-            Self::do_setup(&service_c, &status_row_c, &setup_button_c, &remove_button_c);
+            Self::do_setup(
+                &window_c,
+                &service_c,
+                &status_row_c,
+                &setup_button_c,
+                &remove_button_c,
+            );
         });
 
         let status_row_c2 = status_row.clone();
         let setup_button_c2 = setup_button.clone();
         let remove_button_c2 = remove_button.clone();
+        let service_c2 = Rc::clone(&service);
+        let window_c2 = window.clone();
         remove_button.connect_clicked(move |_| {
-            Self::do_remove(&status_row_c2, &setup_button_c2, &remove_button_c2);
+            Self::do_remove(
+                &window_c2,
+                &service_c2,
+                &status_row_c2,
+                &setup_button_c2,
+                &remove_button_c2,
+            );
         });
 
         Self { window }
     }
 
     fn do_setup(
-        service: &Rc<StubService>,
+        window: &PreferencesWindow,
+        service: &Rc<GioSystemdService>,
         status_row: &ActionRow,
         setup_button: &Button,
         remove_button: &Button,
@@ -318,26 +454,32 @@ impl SettingsDialog {
         };
 
         let version = option_env!("SHANTI_VERSION").unwrap_or(env!("CARGO_PKG_VERSION"));
-        match install_files(&paths, version) {
+        match install(&paths, version, service.as_ref()) {
             Ok(()) => {
-                status_row.set_subtitle("Installed");
-                setup_button.set_sensitive(false);
-                remove_button.set_sensitive(true);
-            }
-            Err(Error::Conflict(path)) => {
-                status_row.set_subtitle(&format!("Conflict: {}", path.display()));
-            }
-            Err(Error::UnsafePath) => {
-                status_row.set_subtitle("Unsafe path");
+                show_status_dialog(
+                    window,
+                    "Shanti is registered",
+                    "GNOME's IBus service has been restarted. Open Settings → Keyboard → Input Sources and select Shanti.",
+                );
             }
             Err(e) => {
-                status_row.set_subtitle(&format!("Error: {}", e));
+                show_status_dialog(
+                    window,
+                    "Could not set up Shanti integration",
+                    &e.to_string(),
+                );
             }
         }
-        service.calls.borrow_mut().push("setup".to_string());
+        refresh_ibus_status(service, status_row, setup_button, remove_button);
     }
 
-    fn do_remove(status_row: &ActionRow, setup_button: &Button, remove_button: &Button) {
+    fn do_remove(
+        window: &PreferencesWindow,
+        service: &Rc<GioSystemdService>,
+        status_row: &ActionRow,
+        setup_button: &Button,
+        remove_button: &Button,
+    ) {
         let paths = match Paths::from_env() {
             Ok(p) => p,
             Err(_) => {
@@ -346,16 +488,23 @@ impl SettingsDialog {
             }
         };
 
-        match remove_files(&paths) {
+        match remove(&paths, service.as_ref()) {
             Ok(()) => {
-                status_row.set_subtitle("Not installed");
-                setup_button.set_sensitive(true);
-                remove_button.set_sensitive(false);
+                show_status_dialog(
+                    window,
+                    "Shanti integration removed",
+                    "The user-level IBus registration was removed and GNOME's IBus service restarted.",
+                );
             }
             Err(e) => {
-                status_row.set_subtitle(&format!("Error: {}", e));
+                show_status_dialog(
+                    window,
+                    "Could not remove Shanti integration",
+                    &e.to_string(),
+                );
             }
         }
+        refresh_ibus_status(service, status_row, setup_button, remove_button);
     }
 
     pub fn window(&self) -> &PreferencesWindow {
