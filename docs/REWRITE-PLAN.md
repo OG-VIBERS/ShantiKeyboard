@@ -16,8 +16,8 @@
 - [x] Port desktop integration and setup/removal flows, preserving exact file paths and uninstall behavior. The new `shanti-desktop` crate reproduces the IBus component/launcher/systemd-drop-in contract files byte-for-byte against goldens captured from the real Qt 5.15 writer, and the install/remove flows run behind a `ServiceControl` seam; the uninstall allowlist and `tools/uninstall.sh` are untouched.
 - [x] Port dialogs and layout viewing; compare rendered layouts and autocorrect previews. The GTK shell now has the settings pages (General / Phonetic / Fixed / GNOME IBus Integration), the layout viewer with the drawn keyboard and the embedded layout image, the about dialogs, the AutoCorrect editor (previewing through `shanti_core::preview`, not a second parser) and the layout converter behind "Install a layout".
 - [ ] Prototype the floating top bar on GNOME Wayland and X11, including multi-monitor behavior. The bar exists (frameless window, compositor drag, popovers, saved visibility/`--tray` startup rule) but GTK4 exposes no client-side absolute positioning, so the stored `positions\TopBar` value is preserved rather than re-applied; the Wayland/X11 and multi-monitor matrix still needs a real session.
-- [x] Switch the IBus Flatpak to the GTK application after package and real-session checks pass. `tools/flatpak/shanti-ibus.yml` builds on `org.gnome.Platform//51`, runs the engine through CMake and installs the cargo-built GTK app as `shanti-gui`.
-- [ ] Retire the Qt frontend and remaining active C++ IBus glue; retain the IBus install contracts. The Qt frontend and `src/shared/` are gone and CMake no longer looks for Qt5; the C++ libibus shell (`src/engine/ibus/main.cpp`) is still the engine renderer and is the remaining phase-4 item.
+- [x] Switch the IBus Flatpak to the GTK application after package and real-session checks pass. `tools/flatpak/shanti-ibus.yml` builds on `org.gnome.Platform//51`, builds the engine and GTK app with Cargo and installs the GTK app as `shanti-gui`.
+- [x] Retire the Qt frontend and remaining active C++ IBus glue; retain the IBus install contracts. The Qt frontend, `src/shared/`, the C++ libibus shell, the CMake build and the C ABI layer are gone; `crates/shanti-ibus` is the engine renderer.
 
 ---
 
@@ -41,18 +41,19 @@ Non-negotiable invariants carried across the entire rewrite:
 | Component | Language | Size (2026-10) | Role |
 |---|---|---|---|
 | `src/engine/riti/` (git submodule) | Rust | ~5.3k lines | The real engine: phonetic algorithm, khipro parser, suggestions, keycodes, config model. Exposes a C API via cbindgen (`include/riti.h`). |
-| `src/engine/ibus/main.cpp` | C++ | current IBus shell | `ibus-engine-shanti`: libibus rendering and event glue around the Rust state machine in `crates/shanti-core`. |
-| `src/engine/fcitx/` | C++ | legacy carry-over | Out of scope for this branch; Fcitx work is maintained on `fcitx-support`. |
+| `crates/shanti-ibus/` | Rust | current IBus shell | `ibus-engine-shanti`: libibus rendering and event glue around the Rust state machine in `crates/shanti-core`. |
+| `src/engine/fcitx/` | — | **deleted** | Out of scope for this branch; Fcitx work is maintained on `fcitx-support`. |
 | `src/frontend/` (main, TopBar, KeyboardWidget, SettingsDialog, About/AutoCorrect dialogs, LayoutViewer, FlatpakIbusIntegration, PlatformConfig, SingleInstance, AvroPhonetic, …) | C++/Qt5 | **deleted** — replaced by `crates/shanti-gui` (GTK4/libadwaita) | Retired in phase 3; kept here only as rewrite history. |
 | `src/shared/` (Settings, FileSystem, Log) | C++/Qt5 | **deleted** — replaced by `crates/shanti-config` and `crates/shanti-paths` | Retired in phase 3. |
-| `src/platform/` | Rust | small | Platform support crate, cbindgen C header (committed). |
+| `src/platform/` | — | **deleted** | Dead C ABI crate removed with the C ABI layer. |
 | `data/`, `src/engine/riti/data/` | JSON | — | Layouts (v3 transliteration format), dictionary, suffix, regex, autocorrect. **Not rewritten.** |
 
 **Retained vs rewritten:** the `riti` engine submodule and the shipped data
-are retained unchanged; the C++/Qt5 application, settings/path helpers,
-keysyms, layout model, desktop integration and GUI are rewritten in Rust; the
-Qt frontend is deleted and the C++ libibus shell is reduced to plumbing. The
-authoritative table is in [STATUS.md](STATUS.md#retained-vs-rewritten-at-a-glance).
+are retained unchanged; the Qt5 application, settings/path helpers,
+keysyms, layout model, desktop integration, GUI and libibus shell are
+rewritten in Rust. The Qt frontend, the C++ shell, the CMake build and the C
+ABI layer are deleted. The authoritative table is in
+[STATUS.md](STATUS.md#retained-vs-rewritten-at-a-glance).
 
 Key consequences of these facts:
 
@@ -77,12 +78,11 @@ workspace (new top-level Rust workspace, once the submodule constrains us)
 ├── crates/shanti-keysyms      — platform keysym → riti VirtualKey tables, single
 │                                source, code-generated for both engines (§5 phase 2)
 ├── crates/shanti-core (or vendored riti) — engine core; ownership decision in §4
-├── ibus-engine-shanti         — Rust engine via libibus (gir bindings) or an FFI core
-│                                behind the existing C++ wrapper; decided in phase 2
+├── crates/shanti-ibus          — Rust engine via libibus FFI (renders shanti-core)
 └── shanti-gui                  — GTK4/libadwaita app (gtk4-rs + libadwaita-rs)
 ```
 
-Build-system direction: Cargo owns Rust crates; CMake remains for the IBus wrapper and Qt frontend during migration. Remove Corrosion when the final active C++ consumer leaves the IBus build. Fcitx build-system changes are outside this roadmap.
+Build-system direction: Cargo owns every crate and both binaries. The CMake/Corrosion build and the C ABI layer are removed; there is no C++ consumer left. Fcitx build-system changes are outside this roadmap.
 
 ## 4. Engine ownership decision
 
@@ -124,12 +124,12 @@ Strangler-fig order: core first, wrapper stays until the port is proven.
    - *Fallback:* shrink the existing C++ `main.cpp` by moving all logic (candidates, preedit composition, riti communication, settings refresh) into Rust behind a tiny C ABI. The wrapper shrinks toward irrelevance and is removed in the GNOME/IBus retirement phase.
    - *Not recommended:* hand-rolling the IBus D-Bus protocol with `zbus` — far more protocol surface to re-implement for equal functionality.
 3. Implement engine behaviors in Rust: preedit (`update_preedit_text_with_mode`), lookup table (`update_lookup_table_fast` — preserve today's suggestion → preedit/lookup-table paging semantics), auxiliary text, commits, session-start config refresh, key filtering.
-4. Validate the existing `ibus-engine-shanti` descriptor, which already renders the Rust core through the small C++ libibus shell. Run the real-desktop Bengali typing matrix on GNOME (x86_64/aarch64). A parallel descriptor and default flip are unnecessary because this branch already uses the Rust core in its production engine.
+4. Validate the existing `ibus-engine-shanti` descriptor, which renders the Rust core through the Rust libibus shell. Run the real-desktop Bengali typing matrix on GNOME (x86_64/aarch64). A parallel descriptor and default flip are unnecessary because this branch already uses the Rust core in its production engine.
 
 **Task list:**
 - [x] Keysym tables generated from `crates/shanti-keysyms` (single source; C header emitted for the C++ shells still standing — hand-written like the other crate headers, not cbindgen). Real-desktop IBus typing check confirmed by the maintainer on 2026-10-22 (local Flatpak built from `rust-rewrite`).
 - [x] Scouting write-up for libibus GIR coverage, recorded in the decision log.
-- [x] Rust engine implementation (preedit, lookup table, auxiliary, commits, config refresh, key filtering). The state machine is in `crates/shanti-core` behind a C ABI; the IBus shell renders its decisions. The core has 11 deterministic unit tests over the real riti phonetic engine; real-desktop IBus typing was confirmed by the maintainer on 2026-10-22.
+- [x] Rust engine implementation (preedit, lookup table, auxiliary, commits, config refresh, key filtering). The state machine is in `crates/shanti-core`; the Rust `shanti-ibus` shell renders its decisions. The core has 11 deterministic unit tests over the real riti phonetic engine; real-desktop IBus typing was confirmed by the maintainer on 2026-10-22.
 - [x] Parallel-run descriptor and opt-in packaging reviewed: superseded because `ibus-engine-shanti` already uses the Rust core in the production descriptor; there is no separate legacy C++ engine implementation to run beside it.
 - [ ] GNOME real-desktop typing matrix for the existing Rust-backed IBus engine (x86_64/aarch64).
 
@@ -145,7 +145,7 @@ The largest single phase (~4.9k lines). Ground rules:
 
 Port order (each row lands as its own milestone behind CI checks):
 
-The Rust GTK shell is now the production `shanti-gui`: it preserves version reporting and runtime-data checks (plus `--setup-system`, which `tools/portable/install.sh` calls, and the `--tray` start flag), loads the typed `shanti-config::Settings` model with first-run legacy migration, and presents the full control surface — top bar with layout selector, layout viewer, settings pages, GNOME IBus integration panel, about dialogs, AutoCorrect editor and the layout converter. Desktop integration and setup/removal flows live in `shanti-desktop` behind a `ServiceControl` seam (the GTK panel supplies a `gio::DBusProxy` systemd backend), with contract-file bytes pinned by goldens captured from the real Qt writer. The Qt frontend and `src/shared/` are deleted and the manifest no longer builds or links Qt5; the remaining C++ is the libibus shell that renders `shanti-core`. The `rust-anything` analyzer was run on 2026-11-19 but misclassified this C++ repository as C: it returned header-only candidates, 20 parse errors, and no `start_here` units. Its generated behavior-recording workflow is not applicable to these C++ units; preserve behavior with focused fixtures and end-to-end package checks as each replacement lands.
+The Rust GTK shell is now the production `shanti-gui`: it preserves version reporting and runtime-data checks (plus `--setup-system`, which `tools/portable/install.sh` calls, and the `--tray` start flag), loads the typed `shanti-config::Settings` model with first-run legacy migration, and presents the full control surface — top bar with layout selector, layout viewer, settings pages, GNOME IBus integration panel, about dialogs, AutoCorrect editor and the layout converter. Desktop integration and setup/removal flows live in `shanti-desktop` behind a `ServiceControl` seam (the GTK panel supplies a `gio::DBusProxy` systemd backend), with contract-file bytes pinned by goldens captured from the real Qt writer. The Qt frontend and `src/shared/` are deleted and the manifest no longer builds or links Qt5; the libibus shell is now the Rust `shanti-ibus` crate. The `rust-anything` analyzer was run on 2026-11-19 but misclassified the then-C++ repository as C: it returned header-only candidates, 20 parse errors, and no `start_here` units. Its generated behavior-recording workflow was not applicable to those C++ units; behavior was preserved with focused fixtures and end-to-end package checks as each replacement landed.
 
 | Qt piece | GTK target | Notes & risks |
 |---|---|---|
@@ -165,10 +165,12 @@ Flatpak strategy: keep the existing Qt IBus Flatpak **green through this phase**
 
 ### Phase 4 — Retirement of C++ and Qt (GNOME/IBus scope)
 
-1. Delete the remaining C++ in the GNOME/IBus path (including the IBus wrapper); remove Qt/CMake from the IBus build and manifest; drop `corrosion` only when no active consumer remains. Fcitx-specific sources are maintained on `fcitx-support` and are not part of this build.
-2. Rename binaries/allowlist entries **in one commit together with the uninstall-allowlist migration** — install paths are user-visible contracts (see §6.4).
-3. Update `docs/wiki/` for the new build instructions; `tools/build.sh`'s `--backend` interface stays unchanged.
-4. Final GNOME/IBus real-desktop typing matrix + release.
+**Status: implemented on `develop` (2026-11-29).**
+
+1. [x] Deleted the remaining C++ in the GNOME/IBus path (the libibus wrapper); removed Qt/CMake from the IBus build and manifest; dropped `corrosion`. Fcitx-specific sources are maintained on `fcitx-support` and are not part of this build.
+2. [x] Binary names and the uninstall allowlist are unchanged, so no rename migration was needed.
+3. [x] Updated `docs/wiki/` for the Cargo build instructions; `tools/build.sh`'s `--backend` interface stays unchanged.
+4. [ ] Final GNOME/IBus real-desktop typing matrix + release (pending real-session validation).
 
 **AC:** GNOME/IBus release artifacts contain no Qt. Fcitx5 artifacts and their implementation live on `fcitx-support`. The uninstall allowlist test still passes (it must *not* change — it is the contract); CHANGELOG milestone entry exists.
 
@@ -248,6 +250,8 @@ Through phase 1, upstream-merge semantics stay mostly intact except `src/shared/
 | 2026-11-29 | Keyboard keycap palette follows the shell colour scheme at paint time | `keyboard.rs` reads `gtk::Settings::is_gtk_application_prefer_dark_theme()` while drawing, so the light/dark palettes mirror the retired Qt `light.qss`/`dark.qss` without a second theme parser. |
 | 2026-11-29 | Two reported input bugs are **inherited upstream defects, not rewrite regressions**: the IBus engine advertises the invalid XKB layout `default` (so GNOME's "Show Keyboard Layout" reuses the previously active layout), and the engine ignores the `keycode` argument (so a non-US XKB layout such as Arabic reaches the core as unknown keyvals and is passed through). Both trace to upstream `91f02d9` ("Migrate to Riti library!! (#107)") and are still present in `upstream/develop`; the Qt frontend and the Rust core are not involved. | Recorded so they are triaged as upstream divergence work under §7 rather than as phase-3 regressions. Planned fixes: advertise a real Bangla XKB layout name (`bd`/`probhat`) in the engine descriptor, `data/shanti.xml.in` and the `shanti-desktop` component XML (goldens updated, decision logged), **mapped from the active Shanti layout so the system viewer follows the top bar/settings selection** (`bd` for phonetic and most fixed layouts, `bd(probhat)` for Probhat), re-advertised by the engine whenever the store's active layout changes; and normalize keyvals to the US basis in the IBus shell via libxkbcommon before calling `shanti_core_key_event`, leaving pass-through to forward the original event. |
 
+| 2026-11-29 | The libibus shell is Rust with a hand-written FFI, not a pure-Rust IBus crate | `ibus-engine` 0.3.1 has no `RegisterComponent`, no engine properties and no layout re-advert, hardcodes `/org/freedesktop/IBus/Engine/1` and needs rustc 1.99.1+; `ibus` 0.2.0 is abandoned. The C++ shell already used only ~20 libibus/GLib/xkbcommon calls, so `crates/shanti-ibus/src/ffi.rs` declares exactly those and keeps `unsafe` confined. This preserves dynamic component registration (required because a Flatpak cannot write `/usr/share/ibus/component`), the layout advert and `--ibus` mode. |
+
 *Update this log — with a commit — every time a pending row is resolved.*
 
 ## 10. Legacy upstream input fixes — implemented (2026-11-29)
@@ -261,14 +265,14 @@ delivery. The Arabic→Shanti case is still reported as typing "random" Bangla;
 the remaining mapping defect is tracked as G10 in [STATUS.md](STATUS.md).
 
 **Deviation from the plan below:** the name→XKB table lives in `shanti-core`
-(`src/xkb.rs`, exposed as `shanti_core_xkb_spec_for_name`), not in
-`shanti-layout`. `shanti-layout` is not imported by the CMake build and links
-`serde_json` + `zstd`; putting the C ABI there would have pulled both into the
-engine binary. `shanti-core` is already linked and is the engine's Rust half.
+(`src/xkb.rs`, exposed as `shanti_core::xkb_spec_for_name`), not in
+`shanti-layout`. `shanti-layout` links `serde_json` + `zstd`; putting the table
+there would have pulled both into the engine binary. `shanti-core` is already
+linked and is the engine's Rust half.
 
 ### 10.1 The system layout viewer shows the stale layout
 
-**Implemented in** `ced3f6b` (table + C ABI) and `263f962` (engine advert).
+**Implemented in** `ced3f6b` (table + Rust API) and `263f962` (engine advert).
 
 **Symptom.** GNOME's "Show Keyboard Layout" keeps showing the previously
 active input source (English) after switching to Shanti.
@@ -278,7 +282,7 @@ not exist, so the shell falls back to the last valid one:
 
 | Location | Value |
 |---|---|
-| `src/engine/ibus/main.cpp:240` | `ibus_engine_desc_new(..., "default")` |
+| `crates/shanti-ibus/src/component.rs` (historical `main.cpp:240`) | `ibus_engine_desc_new(..., "default")` |
 | `data/shanti.xml.in:20` | `<layout>default</layout>` |
 | `crates/shanti-desktop/src/lib.rs:100` | `<layout>default</layout>` (host descriptor) |
 | `crates/shanti-desktop/tests/fixtures/component.xml.golden:20` | golden pin |
@@ -307,15 +311,13 @@ Probhat is a single table row, not a code special case; it is separate only
 because it is the one Shanti layout with an exact XKB counterpart.
 
 **Implementation.**
-1. `crates/shanti-layout` — add `pub fn xkb_spec_for_name(name: &str) -> &'static str`
-   with a unit test over the eight shipped layout names, plus a hand-written
-   `include/shanti-layout.h` exposing `const char *shanti_layout_xkb_spec(const char *name)`.
-2. `src/engine/ibus/main.cpp` — track the last advertised spec; on change,
-   re-register the component with `ibus_engine_desc_new(..., spec)`. Refresh
-   points: `enable`, a new `focus-in` handler, and before each session (where
-   the core already re-applies the settings store). Reading
-   `layout/name` through the existing `shanti-config` C ABI is enough; no JSON
-   parsing in C++.
+1. `crates/shanti-core` — `pub fn xkb_spec_for_name(name: &str) -> &'static str`
+   with a unit test over the eight shipped layout names.
+2. `crates/shanti-ibus/src/component.rs` — track the last advertised spec; on
+   change, re-register the component with `ibus_engine_desc_new(..., spec)`.
+   Refresh points: `enable`, `focus-in`, and before each session (where the
+   core already re-applies the settings store). Reading `layout/name` through
+   `shanti-config::Config` is enough; no JSON parsing in the shell.
 3. Update the four static descriptors above to `bd`, refresh the golden, and
    note in `fixtures/README.md` that the layout value is now a deliberate
    divergence from the Qt capture.
@@ -349,17 +351,17 @@ XKB layout — inserts Arabic. English works because its keyvals are already
 ASCII.
 
 **Implementation.**
-1. `CMakeLists.txt` — `pkg_check_modules(XKBCOMMON REQUIRED xkbcommon)` and
-   link `${XKBCOMMON_LIBRARIES}` to `ibus-engine-shanti`. Verified in the SDK:
+1. `crates/shanti-ibus/Cargo.toml` — no extra dependency is needed; the
+   hand-written FFI already declares the xkbcommon calls. Verified in the SDK:
    pkg-config `xkbcommon = 1.13.2`, headers in `/usr/include/xkbcommon`,
    `libxkbcommon.so.0.13.2`, XKB data under `/usr/share/X11/xkb`.
-2. `src/engine/ibus/main.cpp` — build a US keymap and state once
-   (`xkb_keymap_new_from_names(ctx, "us", …)` + `xkb_state_new`), then in
-   `engine_process_key_event_cb` translate `keycode` with
-   `xkb_state_key_get_one_sym` after `xkb_state_update_mask` from the IBus
-   masks (`SHIFT` 1<<0, `CONTROL` 1<<2, `MOD1` 1<<3, `MOD5` 1<<7 for
-   ISO_Level3_Shift). Fall back to the original keyval when the lookup yields 0
-   or `keycode == 0`. Pass the normalized keyval to `shanti_core_key_event`.
+2. `crates/shanti-ibus/src/keymap.rs` — build a US keymap and state once
+   (`xkb_keymap_new_from_names` with explicit `evdev/pc105/us` + `xkb_state_new`),
+   then in `process_key_event_cb` translate `keycode` with
+   `xkb_state_key_get_one_sym` after adding `XKB_KEYCODE_OFFSET = 8` (IBus
+   reports evdev codes, xkbcommon expects X11 codes). Fall back to the original
+   keyval when the lookup yields `XKB_KEY_NoSymbol` or `keycode == 0`. Pass the
+   normalized keyval to `ShantiCore::key_event`.
 3. The core and `shanti-keysyms` stay untouched — the table is already keyed by
    US keyvals, so normalization belongs in the shell.
 4. Pass-through is preserved for free: when the core returns `PassThrough` or
@@ -368,7 +370,7 @@ ASCII.
 
 **Verification.** Arabic→Shanti types Bangla; English→Shanti is unchanged;
 Ctrl/Alt/AltGr combinations, BackSpace, Enter, arrows and Tab behave as before;
-`ibus-engine-shanti` still links no Qt.
+`ibus-engine-shanti` still links no Qt or C++.
 
 ### 10.3 Out of scope
 

@@ -7,6 +7,6 @@ description = "Rust port of the Shanti Keyboard shared/FileSystem.cpp path-disco
 publish = false
 
 [lib]
-crate-type = ["lib", "staticlib"]
+crate-type = ["lib"]
 
 [dependencies]

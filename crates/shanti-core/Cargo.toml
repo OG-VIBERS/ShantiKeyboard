@@ -7,7 +7,7 @@ description = "Engine core for the Shanti rewrite: settings application, key-eve
 publish = false
 
 [lib]
-crate-type = ["lib", "staticlib"]
+crate-type = ["lib"]
 
 [dependencies]
 riti = { path = "../../src/engine/riti" }

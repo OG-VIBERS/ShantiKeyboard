@@ -7,7 +7,7 @@ description = "Typed reader/writer for the Shanti Keyboard settings store ($XDG_
 publish = false
 
 [lib]
-crate-type = ["lib", "staticlib"]
+crate-type = ["lib"]
 
 [dependencies]
 shanti-paths = { path = "../shanti-paths" }

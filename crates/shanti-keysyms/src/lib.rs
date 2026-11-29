@@ -10,8 +10,7 @@
 //! resolved at build time from the actual riti header
 //! (`src/engine/riti/include/riti.h`, included with `include_str!`), so the
 //! mapping stays in sync when the riti submodule is bumped — no numbers are
-//! frozen here. The engines consume this over the C ABI via
-//! `shanti_keysyms_lookup()` (see `include/shanti-keysyms.h`).
+//! frozen here. The engine consumes this directly as a Rust crate.
 
 use std::sync::OnceLock;
 
@@ -80,12 +79,6 @@ pub fn lookup(keysym: u32) -> u16 {
         Ok(index) => vc_value(KEYSYMS[index].1).unwrap_or_else(vc_unknown),
         Err(_) => vc_unknown(),
     }
-}
-
-/// C ABI for the C++ engine shells: `shanti_keysyms_lookup(keysym)`.
-#[no_mangle]
-pub extern "C" fn shanti_keysyms_lookup(keysym: u32) -> u16 {
-    lookup(keysym)
 }
 
 #[cfg(test)]
@@ -181,13 +174,5 @@ mod tests {
         }
         // Lowercase 'a' is the alphanumeric anchor used by the old engines.
         assert_eq!(lookup(97), vc_value("VC_A").unwrap());
-    }
-
-    #[test]
-    fn ffi_matches_lookup() {
-        for entry in KEYSYMS.iter().take(10) {
-            assert_eq!(shanti_keysyms_lookup(entry.0), lookup(entry.0));
-        }
-        assert_eq!(shanti_keysyms_lookup(u32::MAX), VC_UNKNOWN_FALLBACK);
     }
 }

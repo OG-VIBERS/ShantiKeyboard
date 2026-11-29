@@ -19,13 +19,11 @@ For IBus registration, inspect the engine list with:
 ibus list-engine | grep -i -A3 -B2 shanti
 ```
 
-A manual CMake build enables IBus only:
+A manual Cargo build enables the IBus engine and GTK GUI only:
 
 ```bash
-cmake -S . -B build -G Ninja \
-  -DENABLE_IBUS=ON
-
-cmake --build build --parallel 2
+cargo build --release --manifest-path crates/shanti-ibus/Cargo.toml
+cargo build --release --manifest-path crates/shanti-gui/Cargo.toml
 ```
 
 For Flatpak packaging, build `tools/flatpak/shanti-ibus.yml` and test its host integration in a real GNOME session. A successful bundle build does not prove that Bengali input reaches host applications.

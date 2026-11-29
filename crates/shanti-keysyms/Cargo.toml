@@ -7,6 +7,6 @@ description = "Single source of truth for the IBus keysym to riti virtual-key ma
 publish = false
 
 [lib]
-crate-type = ["lib", "staticlib"]
+crate-type = ["lib"]
 
 [dependencies]

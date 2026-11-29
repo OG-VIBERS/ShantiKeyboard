@@ -14,23 +14,23 @@ Development happens on `develop`, which is the only branch. Release tags match
 
 | Path | Role |
 |---|---|
-| `crates/shanti-config` | QSettings INI reader/writer for `~/.config/Shanti/Shanti.conf`; C ABI is read-only. |
+| `crates/shanti-config` | QSettings INI reader/writer for `~/.config/Shanti/Shanti.conf`. |
 | `crates/shanti-paths` | XDG/data discovery, bundled-vs-user data dir, one-time legacy migration. |
 | `crates/shanti-keysyms` | Single-sourced keysym → riti virtual-key table. |
-| `crates/shanti-core` | Engine state machine, settings application, C ABI, XKB name table. |
+| `crates/shanti-core` | Engine state machine, settings application, XKB name table. |
 | `crates/shanti-layout` | Layout JSON model, base91 + zstd image decode. |
 | `crates/shanti-desktop` | Host IBus integration file actions (component, launcher, systemd drop-in). |
 | `crates/shanti-gui` | GTK4/libadwaita app, installed as `shanti-gui`. |
-| `src/engine/ibus/` | C++ libibus shell (`ibus-engine-shanti`) that renders `shanti-core`. |
+| `crates/shanti-ibus` | Rust libibus shell (`ibus-engine-shanti`) that renders `shanti-core`. |
 | `src/engine/riti/` | Upstream engine submodule (Rust). |
-| `src/platform/` | Small Rust platform crate; `include/platform.h` is cbindgen-generated. |
 | `data/` | Layouts, dictionary, suffix, regex, icons, desktop/metainfo/IBus templates. |
 | `tools/` | `build.sh`, `install.sh`, `uninstall.sh`, `portable/`, `flatpak/`. |
 | `docs/` | Documentation index, rewrite plan, checklist, gap register, wiki. |
 | `.github/workflows/` | `ci.yml` (build + smoke test), `release.yml` (tag release). |
 
-The only remaining C++ is the libibus shell. The Qt frontend (`src/frontend/`)
-and `src/shared/` are deleted. See `docs/STATUS.md` for the full gap register.
+There is no C++ left: the libibus shell is the Rust `shanti-ibus` crate. The
+Qt frontend (`src/frontend/`), `src/shared/`, the CMake build and
+`src/platform/` are deleted. See `docs/STATUS.md` for the full gap register.
 
 ## Naming and invariants (do not break)
 
@@ -46,8 +46,8 @@ and `src/shared/` are deleted. See `docs/STATUS.md` for the full gap register.
 
 ## Submodules
 
-`src/engine/riti` and `cmake/corrosion-rs` are build dependencies. Initialize
-them after a fresh clone and update them recursively:
+`src/engine/riti` is a build dependency. Initialize it after a fresh clone and
+update it recursively:
 
 ```bash
 git pull --recurse-submodules
@@ -83,24 +83,14 @@ flatpak run --user org.gnome.Sdk//51 sh -c '
     --all-targets -- -D warnings'
 ```
 
-Repeat for `shanti-layout`, `shanti-core`, `shanti-desktop`; the std-only
-crates (`shanti-config`, `shanti-paths`, `shanti-keysyms`) use the same
-commands. GUI smoke checks use `GTK_A11Y=none` with `--version` and
+Repeat for `shanti-layout`, `shanti-core`, `shanti-desktop`, `shanti-ibus`;
+the std-only crates (`shanti-config`, `shanti-paths`, `shanti-keysyms`) use the
+same commands. GUI smoke checks use `GTK_A11Y=none` with `--version` and
 `--check-data`.
 
-Manual CMake builds are for diagnosing the build system: enable IBus, build out
-of tree with Ninja, and never build from the source directory. Requirements:
-Linux, CMake ≥ 3.18, Ninja, Rust/Cargo, GTK4/libadwaita, libzstd and IBus
-development files. There is no Qt dependency and no `BUILD_FRONTEND` option.
-
-## Generated headers
-
-`src/platform/include/platform.h` is cbindgen-generated and must not be edited
-by hand. Regenerate from `src/platform` with:
-
-```bash
-cbindgen --config cbindgen.toml --output include/platform.h
-```
+The engine is built with Cargo and links the host libibus through a
+hand-written FFI shell (`crates/shanti-ibus/src/ffi.rs`); there is no CMake or
+Corrosion build and no C ABI layer.
 
 ## Definition of done
 
@@ -120,12 +110,11 @@ cbindgen --config cbindgen.toml --output include/platform.h
 
 Tracked with file references in `docs/STATUS.md` (G1–G12), including: no
 StatusNotifier tray item, top-bar position not re-applied, missing
-"Back up and continue" flow, missing health check, the C++ libibus shell, the
-Arabic→Shanti mapping defect, and the read-only `shanti-config` C ABI.
+"Back up and continue" flow, missing health check, and the Arabic→Shanti
+mapping defect.
 
 ## Do-not list
 
-- Do not edit generated `src/platform/include/platform.h` by hand.
 - Do not change the uninstall allowlist or installed contract paths.
 - Do not write to system paths; keep installs under the user's home.
 - Do not commit build output, credentials or machine-specific configuration.

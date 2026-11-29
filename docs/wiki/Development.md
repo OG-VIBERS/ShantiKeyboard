@@ -42,8 +42,8 @@ bash tools/build.sh --backend ibus --package
 The build script can use Toolbx, Distrobox, Podman or Docker to isolate
 dependencies. Host builds are available for CI/release packaging. Build and
 staging state uses the XDG cache directory; if `XDG_CACHE_HOME` is unset, the
-default is `~/.cache`. To force a clean CMake configuration, remove only the
-project's build cache, not the installed application or user data:
+default is `~/.cache`. To force a clean Cargo build, remove only the project's
+build cache, not the installed application or user data:
 
 ```bash
 rm -rf "${XDG_CACHE_HOME:-$HOME/.cache}/shanti-keyboard/build"

@@ -3,12 +3,10 @@
 //! and the riti session, extracted from the IBus engine's `main.cpp` so the
 //! the platform shell reduces to libibus plumbing.
 //!
-//! The C ABI that the C++ shells consume lives in `ffi.rs`
-//! (`include/shanti-core.h`); the Rust-side state machine in `engine.rs`;
-//! the GUI settings-store mapping in `settings.rs`.
+//! The Rust-side state machine lives in `engine.rs`; the GUI settings-store
+//! mapping in `settings.rs`.
 
 mod engine;
-mod ffi;
 pub mod preview;
 mod settings;
 mod xkb;

@@ -8,9 +8,9 @@ live in the engine's `keycode.h` header.
 
 - `data/keysyms.tsv` — committed source of truth: `keysym_value`, `keysym_name`, `VC_*` name.
 - `src/data.rs` — generated from the TSV, sorted array of `(keysym_value, VC_* name)`.
-- `src/lib.rs` — Rust lookup (`pub fn lookup`) + C ABI `shanti_keysyms_lookup`
-  (`include/shanti-keysyms.h`), the C++ engine links this; unknown keysyms map
-  to `VC_UNKNOWN` (0x0046, the engine's historical fallback).
+- `src/lib.rs` — Rust lookup (`pub fn lookup`), consumed directly by the
+  `shanti-ibus` engine; unknown keysyms map to `VC_UNKNOWN` (0x0046, the
+  engine's historical fallback).
 - `generator/keysyms_extract.py` — regeneration script (needs IBus dev headers
   to probe real enum values and verify that keysym values are unique).
 

@@ -18,7 +18,6 @@
  *  uninstaller can still clean them up.
  */
 
-use std::ffi::{c_char, CString};
 use std::io;
 use std::path::{Path, PathBuf};
 
@@ -166,72 +165,6 @@ pub fn ensure_migration() {
 pub fn ensure_user_dirs() {
     ensure_migration();
     let _ = std::fs::create_dir_all(user_data_dir().join("layouts"));
-}
-
-/* ----------------------------- C ABI ------------------------------ */
-
-fn owned(path: &Path) -> *mut c_char {
-    // Interior NULs cannot appear in real paths; empty string is the error value.
-    match CString::new(path.to_string_lossy().as_bytes()) {
-        Ok(s) => s.into_raw(),
-        Err(_) => CString::new("").unwrap().into_raw(),
-    }
-}
-
-#[no_mangle]
-pub extern "C" fn shanti_paths_config_dir() -> *mut c_char {
-    owned(&config_dir())
-}
-
-#[no_mangle]
-pub extern "C" fn shanti_paths_data_home() -> *mut c_char {
-    owned(&data_home())
-}
-
-#[no_mangle]
-pub extern "C" fn shanti_paths_user_data_dir() -> *mut c_char {
-    owned(&user_data_dir())
-}
-
-#[no_mangle]
-pub extern "C" fn shanti_paths_engine_data_dir() -> *mut c_char {
-    owned(&engine_data_dir())
-}
-
-#[no_mangle]
-pub extern "C" fn shanti_paths_layouts_dir() -> *mut c_char {
-    owned(&layouts_dir())
-}
-
-#[no_mangle]
-pub extern "C" fn shanti_paths_settings_file() -> *mut c_char {
-    owned(&settings_file())
-}
-
-#[no_mangle]
-pub extern "C" fn shanti_paths_user_icon_file() -> *mut c_char {
-    owned(&user_icon_file())
-}
-
-#[no_mangle]
-pub extern "C" fn shanti_paths_ensure_migration() {
-    ensure_migration()
-}
-
-#[no_mangle]
-pub extern "C" fn shanti_paths_ensure_user_dirs() {
-    ensure_user_dirs()
-}
-
-/// Free a string returned by this crate's C ABI. The pointer comes from
-/// C, so the raw-pointer dereference is the caller's contract, not an
-/// argument this Rust side can validate.
-#[no_mangle]
-#[allow(clippy::not_unsafe_ptr_arg_deref)]
-pub extern "C" fn shanti_string_free(ptr: *mut c_char) {
-    if !ptr.is_null() {
-        unsafe { drop(std::ffi::CString::from_raw(ptr)) }
-    }
 }
 
 #[cfg(test)]

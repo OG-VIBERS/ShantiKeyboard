@@ -2,7 +2,7 @@
 
 **Linux-এর জন্য একটি GNOME/IBus Bangla keyboard, Flatpak হিসেবে বিতরণ করা হয়।**
 
-Shanti Keyboard হলো [OpenBangla Keyboard](https://github.com/OpenBangla/OpenBangla-Keyboard)-এর একটি experimental, Linux-only fork। এটি **GNOME + IBus**-এর জন্য এবং `org.shanti.ShantiIbus` Flatpak হিসেবে GNOME 51 runtime-এ চলে। Upstream `riti` engine ও language data **রাখা হয়েছে**; C++/Qt5 application ও build glue **Rust-এ নতুন করে লেখা হয়েছে** (GTK4/libadwaita GUI, `shanti-core` engine state machine, `shanti-config`/`shanti-paths`)।
+Shanti Keyboard হলো [OpenBangla Keyboard](https://github.com/OpenBangla/OpenBangla-Keyboard)-এর একটি experimental, Linux-only fork। এটি **GNOME + IBus**-এর জন্য এবং `org.shanti.ShantiIbus` Flatpak হিসেবে GNOME 51 runtime-এ চলে। Upstream `riti` engine ও language data **রাখা হয়েছে**; Qt5 application, C++ libibus shell ও build glue **Rust-এ নতুন করে লেখা হয়েছে** (GTK4/libadwaita GUI, `shanti-core` engine state machine, `shanti-ibus` libibus shell, `shanti-config`/`shanti-paths`)।
 
 এতে phonetic ও fixed Bangla layout, typing automation, dictionary-based suggestion এবং autocorrect রয়েছে।
 
@@ -27,7 +27,7 @@ Release: https://github.com/hasanmuammar/OpenBangla-Keyboard-Shanti/releases
 
 == এই fork-এর বৈশিষ্ট্য
 
-এই fork upstream-এর release cycle অনুসরণ করে না। CMake project version `version.txt`-এ এবং portable installer-এর default release tag `release-tag.txt`-এ রাখা হয়।
+এই fork upstream-এর release cycle অনুসরণ করে না। project version `version.txt`-এ এবং portable installer-এর default release tag `release-tag.txt`-এ রাখা হয়।
 
 * x86_64 ও ARM64-এর জন্য **GNOME IBus Flatpak bundle**।
 * **GNOME IBus Flatpak:** `org.shanti.ShantiIbus`।
@@ -42,9 +42,9 @@ Release: https://github.com/hasanmuammar/OpenBangla-Keyboard-Shanti/releases
 
 == যা রাখা হয়েছে ও যা নতুন করে লেখা হয়েছে
 
-Shanti upstream-এর Bangla engine ও data রেখে দেয়; C++/Qt5 application ও build
-glue-কে Rust দিয়ে নতুন করে লেখে। GNOME IBus Flatpak-ই একমাত্র সমর্থিত
-বিতরণ; source build শুধু development fallback।
+Shanti upstream-এর Bangla engine ও data রেখে দেয়; Qt5 application, C++ libibus
+shell ও build glue-কে Rust দিয়ে নতুন করে লেখে। GNOME IBus Flatpak-ই একমাত্র
+সমর্থিত বিতরণ; source build শুধু development fallback।
 
 [cols="1,2"]
 |===

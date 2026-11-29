@@ -1,0 +1,16 @@
+[package]
+name = "shanti-ibus"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0"
+description = "Rust libibus shell for Shanti Keyboard (renders shanti-core)."
+publish = false
+
+[[bin]]
+name = "ibus-engine-shanti"
+path = "src/main.rs"
+
+[dependencies]
+shanti-config = { path = "../shanti-config" }
+shanti-core = { path = "../shanti-core" }
+shanti-paths = { path = "../shanti-paths" }

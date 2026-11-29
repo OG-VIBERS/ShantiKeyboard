@@ -38,9 +38,7 @@
 #![allow(clippy::not_unsafe_ptr_arg_deref)]
 
 use std::collections::HashMap;
-use std::ffi::{c_char, c_int, CString};
 use std::path::Path;
-use std::sync::RwLock;
 
 mod model;
 pub use model::Settings;
@@ -129,101 +127,4 @@ impl Config {
             .cloned()
             .unwrap_or_else(|| dflt.to_string())
     }
-}
-
-/* --------------------------- global store --------------------------- */
-
-static STORE: RwLock<Option<Config>> = RwLock::new(None);
-
-fn store_load(path: &Path) -> c_int {
-    match Config::load_file(path) {
-        Ok(config) => {
-            *STORE.write().expect("shanti-config store poisoned") = Some(config);
-            1
-        }
-        Err(_) => 0,
-    }
-}
-
-fn current() -> Option<std::sync::RwLockReadGuard<'static, Option<Config>>> {
-    STORE.read().ok()
-}
-
-/* ------------------------------ C ABI ------------------------------- */
-
-fn owned(text: &str) -> *mut c_char {
-    match CString::new(text) {
-        Ok(s) => s.into_raw(),
-        Err(_) => CString::new("").unwrap().into_raw(), // interior NULs impossible in our keyspace
-    }
-}
-
-#[no_mangle]
-pub extern "C" fn shanti_config_load() -> c_int {
-    store_load(Path::new(&shanti_paths::settings_file()))
-}
-
-#[no_mangle]
-pub extern "C" fn shanti_config_load_from(path: *const c_char) -> c_int {
-    // SAFETY: callers pass a NUL-terminated C string or NULL (per header).
-    match unsafe { from_cstr(path) } {
-        Some(p) => store_load(Path::new(&p)),
-        None => store_load(Path::new(&shanti_paths::settings_file())),
-    }
-}
-
-/// # Safety
-/// `ptr` must be a valid NUL-terminated C string or null.
-unsafe fn from_cstr(ptr: *const c_char) -> Option<String> {
-    if ptr.is_null() {
-        None
-    } else {
-        Some(std::ffi::CStr::from_ptr(ptr).to_string_lossy().into_owned())
-    }
-}
-
-#[no_mangle]
-pub extern "C" fn shanti_config_get_bool(key: *const c_char, dflt: c_int) -> c_int {
-    let guard = current();
-    let config = guard.as_ref().and_then(|g| g.as_ref());
-    // SAFETY: `key` is a valid NUL-terminated C string or null, per header.
-    let parsed_key = unsafe { from_cstr(key) };
-    match config.zip(parsed_key) {
-        Some((config, key)) => config.get_bool(&key, dflt != 0) as c_int,
-        None => (dflt != 0) as c_int,
-    }
-}
-
-#[no_mangle]
-pub extern "C" fn shanti_config_get_uint(key: *const c_char, dflt: u32) -> u32 {
-    let guard = current();
-    let config = guard.as_ref().and_then(|g| g.as_ref());
-    // SAFETY: `key` is a valid NUL-terminated C string or null, per header.
-    let parsed_key = unsafe { from_cstr(key) };
-    match config.zip(parsed_key) {
-        Some((config, key)) => config.get_uint(&key, dflt),
-        None => dflt,
-    }
-}
-
-#[no_mangle]
-pub extern "C" fn shanti_config_get_string(key: *const c_char, dflt: *const c_char) -> *mut c_char {
-    let guard = current();
-    let config = guard.as_ref().and_then(|g| g.as_ref());
-    // SAFETY: NUL-terminated C strings or null, per the header contract.
-    let default_text = if dflt.is_null() {
-        String::new()
-    } else {
-        unsafe {
-            std::ffi::CStr::from_ptr(dflt)
-                .to_string_lossy()
-                .into_owned()
-        }
-    };
-    let parsed_key = unsafe { from_cstr(key) };
-    let value = match config.zip(parsed_key) {
-        Some((config, key)) => config.get_string(&key, &default_text),
-        None => default_text.clone(),
-    };
-    owned(&value)
 }

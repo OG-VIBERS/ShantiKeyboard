@@ -37,17 +37,20 @@ modules:
       env:
         CARGO_TARGET_DIR: /run/build/shanti-keyboard/cargo-target
     build-commands:
-      # Build the IBus engine via CMake (Qt-free, wraps shanti-core).
-      # Flatpak Builder runs each build-command in a fresh shell whose
-      # working directory is the module source root (/run/build/shanti-keyboard),
-      # so use -S . for the source and -B for the out-of-tree build directory.
-      # Mirror the proven portable build.sh pattern: cmake configure, then
-      # cmake --build / cmake --install (generator-agnostic) rather than
-      # calling ninja -C directly.
-      - rm -rf /run/build/shanti-keyboard/cmake-build
-      - cmake -S . -B /run/build/shanti-keyboard/cmake-build -GNinja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/app -DBIN_DIR=/app/bin -DDATADIR=/app/share -DLIBEXECDIR=/app/libexec -DENABLE_IBUS=ON
-      - cmake --build /run/build/shanti-keyboard/cmake-build --parallel 2
-      - cmake --install /run/build/shanti-keyboard/cmake-build
+      # Build the IBus engine (Rust, links libibus via a hand-written FFI
+      # shell) and the GTK GUI, then install both. Flatpak Builder runs each
+      # build-command in a fresh shell whose working directory is the module
+      # source root (/run/build/shanti-keyboard).
+      - cargo fmt --check --manifest-path crates/shanti-ibus/Cargo.toml
+      - cargo test --locked --manifest-path crates/shanti-ibus/Cargo.toml
+      - cargo clippy --locked --manifest-path crates/shanti-ibus/Cargo.toml --all-targets -- -D warnings
+      - SHANTI_VERSION="$(cat version.txt)" cargo build --locked --release --manifest-path crates/shanti-ibus/Cargo.toml
+      - install -Dm755 /run/build/shanti-keyboard/cargo-target/release/ibus-engine-shanti /app/libexec/ibus-engine-shanti
+      # IBus component metadata (the Flatpak cannot write the host's
+      # /usr/share/ibus/component, so the engine also re-registers itself at
+      # runtime; this file covers the static source-build path).
+      - install -d /app/share/ibus/component
+      - sed -e 's#@LIBEXECDIR@#/app/libexec#g' -e "s#@PROJECT_VERSION@#$(cat version.txt)#g" -e 's#@PROJECT_DATADIR@#/app/share#g' data/shanti.xml.in > /app/share/ibus/component/shanti.xml
       # Lint and test the GTK GUI before installing it as the production launcher.
       - cargo fmt --check --manifest-path crates/shanti-gui/Cargo.toml
       - cargo test --locked --manifest-path crates/shanti-gui/Cargo.toml
@@ -67,6 +70,7 @@ modules:
       - install -Dm644 data/kalpurush.ttf /app/share/fonts/kalpurush.ttf
     post-install:
       # Desktop entry: substitute @BIN_DIR@, rename to IBus app id, apply sed renames.
+      - install -d /app/share/applications
       - sed -e 's#@BIN_DIR@#/app/bin#g' data/shanti-keyboard.desktop.in > /app/share/applications/shanti-keyboard.desktop
       - install -Dm644 /app/share/applications/shanti-keyboard.desktop /app/share/applications/org.shanti.ShantiIbus.desktop
       - sed -i 's/^Name=Shanti Keyboard$/Name=Shanti Keyboard (IBus)/; s/^Icon=shanti-keyboard$/Icon=org.shanti.ShantiIbus/' /app/share/applications/org.shanti.ShantiIbus.desktop
@@ -80,6 +84,7 @@ modules:
       - install -Dm644 data/128.png /app/share/icons/hicolor/128x128/apps/org.shanti.ShantiIbus.png
       - install -Dm644 data/512.png /app/share/icons/hicolor/512x512/apps/org.shanti.ShantiIbus.png
       # Metainfo: substitute id/name/icon, rename to IBus app id.
+      - install -d /app/share/metainfo
       - sed -e 's#<id>org.shanti.ShantiKeyboard</id>#<id>org.shanti.ShantiIbus</id>#' -e 's#<name>Shanti Keyboard</name>#<name>Shanti Keyboard (IBus)</name>#' -e 's#<icon type="remote"[^>]*>[^<]*</icon>#<icon type="stock">org.shanti.ShantiIbus</icon>#' data/org.shanti.ShantiKeyboard.metainfo.xml > /app/share/metainfo/org.shanti.ShantiIbus.metainfo.xml
     sources:
       - type: dir

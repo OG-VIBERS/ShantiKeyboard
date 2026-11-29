@@ -19,26 +19,23 @@ build_shanti() {
             sudo_cmd=sudo
         fi
 
-        deps_stamp="/var/lib/shanti-builder/deps-v4-ibus"
+        deps_stamp="/var/lib/shanti-builder/deps-v5-cargo"
 
         if [[ ! -f "$deps_stamp" ]]; then
             if command -v apt-get >/dev/null 2>&1; then
                 export DEBIAN_FRONTEND=noninteractive
                 $sudo_cmd apt-get update
                 $sudo_cmd apt-get install -y --no-install-recommends \
-                    g++ cmake ninja-build pkg-config \
-                    rustc cargo libzstd-dev \
+                    pkg-config rustc cargo libzstd-dev \
+                    libibus-1.0-dev libxkbcommon-dev \
                     ca-certificates curl
 
                 $sudo_cmd update-ca-certificates
 
-                $sudo_cmd apt-get install -y --no-install-recommends libibus-1.0-dev
             elif command -v dnf >/dev/null 2>&1; then
                 $sudo_cmd dnf install -y \
-                    gcc gcc-c++ cmake ninja-build pkgconf-pkg-config \
-                    rust cargo libzstd-devel ca-certificates curl
-
-                $sudo_cmd dnf install -y ibus-devel
+                    rust cargo pkgconf-pkg-config libzstd-devel \
+                    ibus-devel libxkbcommon-devel ca-certificates curl
 
                 if command -v update-ca-trust >/dev/null 2>&1; then
                     $sudo_cmd update-ca-trust
@@ -80,19 +77,59 @@ build_shanti() {
         fi
 
         mkdir -p "$build_dir"
+        export CARGO_TARGET_DIR="$build_dir/cargo-target"
+        export SHANTI_VERSION="$(cat "$source_dir/version.txt")"
 
-        cmake -S "$source_dir" -B "$build_dir" \
-            -GNinja \
-            -DCMAKE_BUILD_TYPE=Release \
-            -DCMAKE_INSTALL_PREFIX="$HOME/.local" \
-            -DCMAKE_INSTALL_RPATH=\$ORIGIN/../lib/shanti \
-            -DENABLE_IBUS=ON \
-            -DCMAKE_EXE_LINKER_FLAGS=-Wl,--disable-new-dtags \
-            -DCMAKE_SHARED_LINKER_FLAGS=-Wl,--disable-new-dtags
+        cargo build --locked --release \
+            --manifest-path "$source_dir/crates/shanti-ibus/Cargo.toml"
+        cargo build --locked --release \
+            --manifest-path "$source_dir/crates/shanti-gui/Cargo.toml"
 
-        cmake --build "$build_dir" --parallel "$OBK_JOBS"
+        prefix="$stage_dir$HOME/.local"
+        install -Dm755 "$CARGO_TARGET_DIR/release/ibus-engine-shanti" \
+            "$prefix/libexec/ibus-engine-shanti"
+        install -Dm755 "$CARGO_TARGET_DIR/release/shanti-gui-rust" \
+            "$prefix/bin/shanti-gui"
 
-        DESTDIR="$stage_dir" cmake --install "$build_dir"
+        # Data files: mirrors the retired src/engine/common and
+        # src/engine/ibus install rules.
+        install -Dm644 "$source_dir/data/32.png" \
+            "$prefix/share/shanti-keyboard/icons/Shanti-Keyboard.png"
+        install -Dm644 "$source_dir/data/1024.png" \
+            "$prefix/share/pixmaps/shanti-keyboard.png"
+        for size in 16 24 32 48 64 128 512 1024; do
+            install -Dm644 "$source_dir/data/$size.png" \
+                "$prefix/share/icons/hicolor/${size}x${size}/apps/shanti-keyboard.png"
+        done
+
+        install -d "$prefix/share/applications"
+        sed -e "s#@BIN_DIR@#$prefix/bin#g" \
+            "$source_dir/data/shanti-keyboard.desktop.in" \
+            > "$prefix/share/applications/shanti-keyboard.desktop"
+        install -Dm644 "$source_dir/data/org.shanti.ShantiKeyboard.metainfo.xml" \
+            "$prefix/share/metainfo/org.shanti.ShantiKeyboard.metainfo.xml"
+
+        install -d "$prefix/share/shanti-keyboard/layouts" \
+            "$prefix/share/shanti-keyboard/data"
+        for layout in avrophonetic.json Avro_Easy.json Borno.json \
+            Munir_Optima.json National_Jatiya.json Probhat.json \
+            UniBijoy.json khipro.json; do
+            install -m644 "$source_dir/data/$layout" \
+                "$prefix/share/shanti-keyboard/layouts/"
+        done
+        install -m644 "$source_dir/src/engine/riti/data/autocorrect.json" \
+            "$prefix/share/shanti-keyboard/data/autocorrect.json"
+        install -m644 "$source_dir/data/dictionary.json" \
+            "$source_dir/data/suffix.json" \
+            "$source_dir/data/regex.json" \
+            "$prefix/share/shanti-keyboard/data/"
+
+        install -d "$prefix/share/ibus/component"
+        sed -e "s#@LIBEXECDIR@#$prefix/libexec#g" \
+            -e "s#@PROJECT_VERSION@#$SHANTI_VERSION#g" \
+            -e "s#@PROJECT_DATADIR@#$prefix/share#g" \
+            "$source_dir/data/shanti.xml.in" \
+            > "$prefix/share/ibus/component/shanti.xml"
 
         "$source_dir/tools/portable/bundle-runtime.sh" \
             "$runtime_lib_dir" \

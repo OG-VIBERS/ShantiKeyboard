@@ -152,15 +152,15 @@ GitHub Actions builds the IBus app and Flatpak bundle for x86_64 and aarch64 and
 
 == Related projects and technologies
 
-This project uses or integrates with several established open-source projects. They provide the Linux input-method framework, GTK4/libadwaita UI, Rust/CMake integration, compression library, and isolated build environments used by the project.
+This project uses or integrates with several established open-source projects. They provide the Linux input-method framework, GTK4/libadwaita UI, Rust/Cargo integration, compression library, and isolated build environments used by the project.
 
 [cols="1,1,1,1", options="header"]
 |===
 |Build environments |Input methods |Core build/runtime |Upstream / dependencies
 |https://github.com/containers/toolbox[image:https://img.shields.io/badge/Toolbx-Container%20development-444444?logo=linux&logoColor=white[Toolbx]] |https://github.com/ibus/ibus[image:https://img.shields.io/badge/IBus-Linux%20input%20method-5A5A5A?logo=linux&logoColor=white[IBus]] |https://github.com/GNOME/libadwaita[image:https://img.shields.io/badge/GTK4-GTK%204%20%2B%20libadwaita-41CD52?logo=gnome&logoColor=white[GTK4]] |https://github.com/OpenBangla/OpenBangla-Keyboard[image:https://img.shields.io/badge/OpenBangla-Upstream-555555?logo=github&logoColor=white[OpenBangla upstream]]
-|https://github.com/89luca89/distrobox[image:https://img.shields.io/badge/Distrobox-Containers-555555?logo=linux&logoColor=white[Distrobox]] |— |https://github.com/Kitware/CMake[image:https://img.shields.io/badge/CMake-Build%20system-064F8C?logo=cmake&logoColor=white[CMake]] |https://github.com/corrosion-rs/corrosion[image:https://img.shields.io/badge/Corrosion-Rust%20%2B%20CMake-555555?logo=rust&logoColor=white[Corrosion]]
+|https://github.com/89luca89/distrobox[image:https://img.shields.io/badge/Distrobox-Containers-555555?logo=linux&logoColor=white[Distrobox]] |— |https://github.com/rust-lang/cargo[image:https://img.shields.io/badge/Cargo-Rust%20builds-000000?logo=rust&logoColor=white[Cargo]] |https://github.com/ibus/ibus[image:https://img.shields.io/badge/libibus-IBus%20FFI-5A5A5A?logo=linux&logoColor=white[libibus]]
 |https://github.com/containers/podman[image:https://img.shields.io/badge/Podman-Containers-892CA0?logo=podman&logoColor=white[Podman]] |— |https://github.com/facebook/zstd[image:https://img.shields.io/badge/Zstandard-zstd-555555?logo=github&logoColor=white[Zstandard]] |—
-|https://github.com/moby/moby[image:https://img.shields.io/badge/Docker-Containers-2496ED?logo=docker&logoColor=white[Docker]] |— |https://github.com/ninja-build/ninja[image:https://img.shields.io/badge/Ninja-Build-555555?logo=github&logoColor=white[Ninja]] |—
+|https://github.com/moby/moby[image:https://img.shields.io/badge/Docker-Containers-2496ED?logo=docker&logoColor=white[Docker]] |— |https://github.com/xkbcommon/libxkbcommon[image:https://img.shields.io/badge/xkbcommon-Keyval%20normalization-555555?logo=linux&logoColor=white[xkbcommon]] |—
 |===
 
 These projects are dependencies or integrations; they are not part of the Shanti Keyboard project itself.
@@ -185,22 +185,17 @@ Flatpak removal commands are in the link:tools/flatpak/README.md[Flatpak guide].
 
 == Manual Linux build
 
-This branch builds the IBus engine only. For normal source builds, prefer `tools/build.sh`; the manual command is for developers who need to configure CMake directly.
+This branch builds the IBus engine and GTK GUI only. For normal source builds, prefer `tools/build.sh`; the manual command is for developers who need to invoke Cargo directly.
 
 === IBus
 
 [source,bash]
 ----
-cmake -S . -B build -G Ninja \
-  -DCMAKE_BUILD_TYPE=Release \
-  -DCMAKE_INSTALL_PREFIX="$HOME/.local" \
-  -DENABLE_IBUS=ON
-
-cmake --build build --parallel 2
-cmake --install build
+cargo build --release --manifest-path crates/shanti-ibus/Cargo.toml
+cargo build --release --manifest-path crates/shanti-gui/Cargo.toml
 ----
 
-The build requires CMake, Ninja, a C/C++ compiler, Rust/Cargo, zstd development files, GTK4/libadwaita development files, and IBus development files.
+The build requires Rust/Cargo, zstd development files, GTK4/libadwaita development files, IBus development files and xkbcommon development files.
 
 == Development
 

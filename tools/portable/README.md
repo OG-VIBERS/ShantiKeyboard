@@ -4,14 +4,14 @@ This directory contains the fork-specific Linux source-build, runtime-bundling a
 
 - `common.sh` defines user-local paths and cache locations.
 - `environment.sh` selects IBus and chooses Toolbx, Distrobox, Podman, or Docker.
-- `build.sh` installs build dependencies inside the selected environment, configures CMake, builds the selected backend, stages the installation, and prepares bundled runtime libraries.
+- `build.sh` installs build dependencies inside the selected environment, builds the Rust engine and GUI with Cargo, stages the installation, and prepares bundled runtime libraries.
 - `bundle-runtime.sh` handles the Linux shared-library closure and runtime modules such as the libproxy backend.
 - `install.sh` copies the staged tree into the user-local prefix and registers the selected input method.
 - `launch-bundled.sh` supplies the bundled library directory to the installed GUI and IBus engine.
 
 ## Main integrations
 
-The portable build uses [CMake](https://github.com/Kitware/CMake), [Corrosion](https://github.com/corrosion-rs/corrosion) and [Zstandard](https://github.com/facebook/zstd), with Toolbx, Distrobox, Podman or Docker providing the isolated build environment. The GUI is the Rust GTK4/libadwaita `shanti-gui`; there is no Qt dependency.
+The portable build uses [Cargo](https://github.com/rust-lang/cargo), [libibus](https://github.com/ibus/ibus), [libxkbcommon](https://github.com/xkbcommon/libxkbcommon) and [Zstandard](https://github.com/facebook/zstd), with Toolbx, Distrobox, Podman or Docker providing the isolated build environment. The engine is the Rust `shanti-ibus` crate and the GUI is the Rust GTK4/libadwaita `shanti-gui`; there is no Qt or C++ dependency.
 
 ## Build environment selection
 
