@@ -165,7 +165,7 @@ static IBusComponent *build_component(const char *layout) {
  * system layout viewer follows the top bar / settings selection. Throttled:
  * the store is only re-read when a key arrives after a quiet period. */
 static void refresh_advertised_layout(bool force) {
-  if (!bus || !advertised_spec) {
+  if (!bus) {
     return;
   }
   const gint64 now = g_get_monotonic_time();
@@ -175,7 +175,10 @@ static void refresh_advertised_layout(bool force) {
   last_spec_refresh = now;
 
   char *spec = active_layout_spec();
-  if (spec && strcmp(advertised_spec, spec) == 0) {
+  /* A NULL baseline means nothing has been advertised yet (the `--ibus` mode
+   * starts from the host descriptor, which may still carry the inherited
+   * "default"), so the first refresh must always register. */
+  if (advertised_spec && spec && strcmp(advertised_spec, spec) == 0) {
     shanti_core_string_free(spec);
     return;
   }
@@ -370,10 +373,9 @@ void start_setup(bool ibus) {
 
   if (ibus) {
     ibus_bus_request_name(bus, "org.freedesktop.IBus.Shanti", 0);
-    /* The host component descriptor (written by shanti-desktop) advertises
-     * "bd"; keep that as the baseline so the first refresh only re-registers
-     * when the active layout actually maps somewhere else. */
-    advertised_spec = g_strdup("bd");
+    /* No baseline: the host descriptor may still advertise the inherited
+     * "default", so the first refresh re-registers with the real spec. */
+    advertised_spec = nullptr;
   } else {
     advertised_spec = active_layout_spec();
     component = build_component(advertised_spec ? advertised_spec : "bd");
@@ -391,6 +393,7 @@ int main(int argc, char *argv[]) {
 
   start_setup(argc > 1 && strcmp(argv[1], "--ibus") == 0);
 
+  g_free(advertised_spec);
   shanti_core_free(core);
   return 0;
 }
