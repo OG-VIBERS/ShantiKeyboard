@@ -238,3 +238,117 @@ Through phase 1, upstream-merge semantics stay mostly intact except `src/shared/
 | 2026-11-29 | Two reported input bugs are **inherited upstream defects, not rewrite regressions**: the IBus engine advertises the invalid XKB layout `default` (so GNOME's "Show Keyboard Layout" reuses the previously active layout), and the engine ignores the `keycode` argument (so a non-US XKB layout such as Arabic reaches the core as unknown keyvals and is passed through). Both trace to upstream `91f02d9` ("Migrate to Riti library!! (#107)") and are still present in `upstream/develop`; the Qt frontend and the Rust core are not involved. | Recorded so they are triaged as upstream divergence work under §7 rather than as phase-3 regressions. Planned fixes: advertise a real Bangla XKB layout name (`bd`/`probhat`) in the engine descriptor, `data/shanti.xml.in` and the `shanti-desktop` component XML (goldens updated, decision logged), **mapped from the active Shanti layout so the system viewer follows the top bar/settings selection** (`bd` for phonetic and most fixed layouts, `bd(probhat)` for Probhat), re-advertised by the engine whenever the store's active layout changes; and normalize keyvals to the US basis in the IBus shell via libxkbcommon before calling `shanti_core_key_event`, leaving pass-through to forward the original event. |
 
 *Update this log — with a commit — every time a pending row is resolved.*
+
+## 10. Legacy upstream input fixes — finalized plan (2026-11-29)
+
+**Status: planned, not implemented.** Both items are inherited upstream defects
+(see the 2026-11-29 decision-log row): they predate the Rust rewrite and the
+Flatpak, are still present in `upstream/develop`, and are therefore divergence
+work under §7 rather than phase-3 regressions. Both need real-session
+validation (Checklist §2–§3); CI cannot prove input delivery.
+
+### 10.1 The system layout viewer shows the stale layout
+
+**Symptom.** GNOME's "Show Keyboard Layout" keeps showing the previously
+active input source (English) after switching to Shanti.
+
+**Root cause (verified).** The engine advertises an XKB layout name that does
+not exist, so the shell falls back to the last valid one:
+
+| Location | Value |
+|---|---|
+| `src/engine/ibus/main.cpp:240` | `ibus_engine_desc_new(..., "default")` |
+| `data/shanti.xml.in:20` | `<layout>default</layout>` |
+| `crates/shanti-desktop/src/lib.rs:100` | `<layout>default</layout>` (host descriptor) |
+| `crates/shanti-desktop/tests/fixtures/component.xml.golden:20` | golden pin |
+
+The shell's menu item runs a layout viewer (`gkbd-keyboard-display` on GNOME),
+which resolves that string against the host's XKB data; `default` is not a
+layout.
+
+**Constraint.** The host viewer renders layouts from the host's
+`/usr/share/X11/xkb`. A Flatpak cannot install a layout there, so the exact
+Shanti key map can never appear in GNOME's own viewer. The exact view stays in
+the app (top bar → **View Layout**), which already renders the active layout.
+
+**Layout → XKB mapping** (verified against `xkeyboard-config` in
+`org.gnome.Sdk//51`; `bd` is the layout, `probhat` is a *variant* of `bd` —
+`symbols/bd` has `xkb_symbols "probhat"`, `evdev.lst:326`):
+
+| Active Shanti layout (`info.layout.name`) | Kind | Advertised spec |
+|---|---|---|
+| `Avro Phonetic`, `Khipro` | transliteration | `bd` |
+| `Probhat` | fixed | `bd(probhat)` |
+| `Avro Easy`, `Borno`, `Munir Optima`, `National (Jatiya)`, `UniBijoy` | fixed | `bd` |
+| anything else (user-installed) | — | `bd` |
+
+Probhat is a single table row, not a code special case; it is separate only
+because it is the one Shanti layout with an exact XKB counterpart.
+
+**Implementation.**
+1. `crates/shanti-layout` — add `pub fn xkb_spec_for_name(name: &str) -> &'static str`
+   with a unit test over the eight shipped layout names, plus a hand-written
+   `include/shanti-layout.h` exposing `const char *shanti_layout_xkb_spec(const char *name)`.
+2. `src/engine/ibus/main.cpp` — track the last advertised spec; on change,
+   re-register the component with `ibus_engine_desc_new(..., spec)`. Refresh
+   points: `enable`, a new `focus-in` handler, and before each session (where
+   the core already re-applies the settings store). Reading
+   `layout/name` through the existing `shanti-config` C ABI is enough; no JSON
+   parsing in C++.
+3. Update the four static descriptors above to `bd`, refresh the golden, and
+   note in `fixtures/README.md` that the layout value is now a deliberate
+   divergence from the Qt capture.
+
+**Spike and fallback.** libibus 1.5.35-beta1 exposes only
+`ibus_bus_register_component` (no `set_desc`), so first confirm the daemon
+*replaces* the component entry instead of appending a duplicate that loses the
+name lookup. If it appends, fall back to rewriting the host descriptor via
+`shanti-desktop::install_files` and restarting
+`org.freedesktop.IBus.session.GNOME.service` through the existing
+`ServiceControl` seam.
+
+**Verification.** For each of the eight shipped layouts: select it in the top
+bar, focus a text field, open GNOME's viewer, expect the mapped image; switch
+layouts again and confirm the viewer follows without logging out.
+
+### 10.2 A non-US XKB layout keeps typing its own script
+
+**Symptom.** Switching from Arabic (or any non-US layout) to Shanti types
+Arabic; switching to English first is the current workaround.
+
+**Root cause (verified chain).** IBus does not change the XKB layout when the
+target engine is not an xkb engine, so the client keeps sending Arabic keyvals.
+`engine_process_key_event_cb` (`main.cpp:100-104`) ignores `keycode`, the core
+maps the keyval with `shanti_keysyms::lookup` (`engine.rs:~390`), an Arabic
+keyval is unknown, and the core returns `PassThrough` (`engine.rs:~400`).
+IBus then forwards the original key and the application — still on the Arabic
+XKB layout — inserts Arabic. English works because its keyvals are already
+ASCII.
+
+**Implementation.**
+1. `CMakeLists.txt` — `pkg_check_modules(XKBCOMMON REQUIRED xkbcommon)` and
+   link `${XKBCOMMON_LIBRARIES}` to `ibus-engine-shanti`. Verified in the SDK:
+   pkg-config `xkbcommon = 1.13.2`, headers in `/usr/include/xkbcommon`,
+   `libxkbcommon.so.0.13.2`, XKB data under `/usr/share/X11/xkb`.
+2. `src/engine/ibus/main.cpp` — build a US keymap and state once
+   (`xkb_keymap_new_from_names(ctx, "us", …)` + `xkb_state_new`), then in
+   `engine_process_key_event_cb` translate `keycode` with
+   `xkb_state_key_get_one_sym` after `xkb_state_update_mask` from the IBus
+   masks (`SHIFT` 1<<0, `CONTROL` 1<<2, `MOD1` 1<<3, `MOD5` 1<<7 for
+   ISO_Level3_Shift). Fall back to the original keyval when the lookup yields 0
+   or `keycode == 0`. Pass the normalized keyval to `shanti_core_key_event`.
+3. The core and `shanti-keysyms` stay untouched — the table is already keyed by
+   US keyvals, so normalization belongs in the shell.
+4. Pass-through is preserved for free: when the core returns `PassThrough` or
+   `Commit { pass_after: true }`, the engine returns `FALSE` and IBus forwards
+   the original event.
+
+**Verification.** Arabic→Shanti types Bangla; English→Shanti is unchanged;
+Ctrl/Alt/AltGr combinations, BackSpace, Enter, arrows and Tab behave as before;
+`ibus-engine-shanti` still links no Qt.
+
+### 10.3 Out of scope
+
+- Rendering the exact Shanti map inside GNOME's viewer (needs a host-side XKB
+  install, which only the portable installer could do).
+- XKB variants for the other fixed layouts — none exist in `xkeyboard-config`.
