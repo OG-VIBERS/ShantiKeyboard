@@ -17,7 +17,7 @@
             <language>bn</language>
             <license>GPL-3.0-or-later</license>
             <author>Shanti</author>
-            <layout>default</layout>
+            <layout>bd</layout>
             <rank>80</rank>
             <symbol>অ</symbol>
         </engine>

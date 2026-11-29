@@ -31,6 +31,7 @@
 #include <cstring>
 #include <filesystem>
 #include <string>
+#include "shanti-config.h"
 #include "shanti-core.h"
 #include "shanti-paths.h"
 #include "Log.h"
@@ -38,8 +39,89 @@
 static ShantiCore *core = nullptr;
 static IBusBus *bus = nullptr;
 static IBusEngine *engine = nullptr;
+
+/* XKB layout spec currently advertised to the desktop shell. GNOME's
+ * "Show Keyboard Layout" resolves the engine's `layout` field against the
+ * host XKB data, so this must always be a name that really exists. */
+static char *advertised_spec = nullptr;
+static gint64 last_spec_refresh = 0;
 static IBusLookupTable *table = nullptr;
 static gint id = 0;
+
+/************************************* Layout advert **********************************/
+
+/* The XKB spec for the active Shanti layout, e.g. "bd" or "bd(probhat)".
+ * The name comes from the same settings store the GUI writes. */
+static char *active_layout_spec() {
+  shanti_config_load();
+  char *name = shanti_config_get_string("layout/name", "Avro Phonetic");
+  char *spec = shanti_core_xkb_spec_for_name(name ? name : "");
+  shanti_string_free(name);
+  return spec;
+}
+
+/* Build the component descriptor with the given XKB layout. A fresh component
+ * is needed on every re-advertise because ibus_component_add_engine() takes
+ * ownership of the description. */
+static IBusComponent *build_component(const char *layout) {
+  std::error_code executableError;
+  const auto executablePath =
+      std::filesystem::read_symlink("/proc/self/exe", executableError);
+  const std::string engineCommand =
+      "\"" + (executableError ? std::string("ibus-engine-shanti")
+                              : executablePath.string()) +
+      "\" --ibus";
+
+  char *iconC = shanti_paths_user_icon_file();
+  const std::string iconPath = iconC ? std::string(iconC) : std::string();
+  shanti_string_free(iconC);
+
+  IBusComponent *component = ibus_component_new("org.freedesktop.IBus.Shanti",
+                                                "Shanti Keyboard",
+                                                PROJECT_VERSION,
+                                                "GPL 3",
+                                                "See AboutBox",
+                                                "https://github.com/hasanmuammar/OpenBangla-Keyboard-Shanti",
+                                                engineCommand.c_str(),
+                                                "shanti-keyboard");
+  ibus_component_add_engine(component,
+                            ibus_engine_desc_new("Shanti",
+                                                 "Shanti Keyboard",
+                                                 "Shanti Keyboard IME for iBus",
+                                                 "bn",
+                                                 "GPL 3",
+                                                 "See About Dialog",
+                                                 iconPath.c_str(),
+                                                 layout));
+  return component;
+}
+
+/* Re-advertise the component when the active Shanti layout changed, so the
+ * system layout viewer follows the top bar / settings selection. Throttled:
+ * the store is only re-read when a key arrives after a quiet period. */
+static void refresh_advertised_layout(bool force) {
+  if (!bus || !advertised_spec) {
+    return;
+  }
+  const gint64 now = g_get_monotonic_time();
+  if (!force && now - last_spec_refresh < G_USEC_PER_SEC) {
+    return;
+  }
+  last_spec_refresh = now;
+
+  char *spec = active_layout_spec();
+  if (spec && strcmp(advertised_spec, spec) == 0) {
+    shanti_core_string_free(spec);
+    return;
+  }
+  LOG_INFO("[IM:iBus]: Layout changed, advertising XKB layout '%s'.\n", spec ? spec : "bd");
+  g_free(advertised_spec);
+  advertised_spec = g_strdup(spec ? spec : "bd");
+  shanti_core_string_free(spec);
+
+  IBusComponent *component = build_component(advertised_spec);
+  ibus_bus_register_component(bus, component);
+}
 
 /************************************* Rendering *************************************/
 
@@ -101,6 +183,10 @@ gboolean engine_process_key_event_cb(IBusEngine *engine,
                                      guint keyval,
                                      guint keycode,
                                      guint state) {
+  /* Pick up a layout changed from the top bar/settings while this text field
+   * already had focus. Throttled inside. */
+  refresh_advertised_layout(FALSE);
+
   switch (shanti_core_key_event(core, keyval, state)) {
     case SHANTI_KEY_PASS_THROUGH:
       return FALSE;
@@ -131,6 +217,14 @@ gboolean engine_process_key_event_cb(IBusEngine *engine,
 void engine_enable_cb(IBusEngine *engine) {
   LOG_INFO("[IM:iBus]: IM enabled\n");
   shanti_core_apply_settings(core);
+  refresh_advertised_layout(TRUE);
+}
+
+void engine_focus_in_cb(IBusEngine *engine) {
+  LOG_DEBUG("[IM:iBus]: IM Focus in\n");
+  /* Focusing a text field is enough to pick up a layout changed from the
+   * top bar, with no typing required. */
+  refresh_advertised_layout(TRUE);
 }
 
 void engine_disable_cb(IBusEngine *engine) {
@@ -178,6 +272,7 @@ IBusEngine *create_engine_cb(IBusFactory *factory,
 
   g_signal_connect(engine, "process-key-event", G_CALLBACK(engine_process_key_event_cb), NULL);
   g_signal_connect(engine, "enable", G_CALLBACK(engine_enable_cb), NULL);
+  g_signal_connect(engine, "focus-in", G_CALLBACK(engine_focus_in_cb), NULL);
   g_signal_connect(engine, "disable", G_CALLBACK(engine_disable_cb), NULL);
   g_signal_connect(engine, "focus-out", G_CALLBACK(engine_focus_out_cb), NULL);
   g_signal_connect(engine, "reset", G_CALLBACK(engine_reset_cb), NULL);
@@ -206,39 +301,13 @@ void start_setup(bool ibus) {
 
   if (ibus) {
     ibus_bus_request_name(bus, "org.freedesktop.IBus.Shanti", 0);
+    /* The host component descriptor (written by shanti-desktop) advertises
+     * "bd"; keep that as the baseline so the first refresh only re-registers
+     * when the active layout actually maps somewhere else. */
+    advertised_spec = g_strdup("bd");
   } else {
-    std::error_code executableError;
-    const auto executablePath =
-        std::filesystem::read_symlink("/proc/self/exe", executableError);
-    const std::string engineCommand =
-        "\"" + (executableError ? std::string("ibus-engine-shanti")
-                                : executablePath.string()) +
-        "\" --ibus";
-
-    char *iconC = shanti_paths_user_icon_file();
-    const std::string iconPath = iconC ? std::string(iconC) : std::string();
-    shanti_string_free(iconC);
-
-    component = ibus_component_new("org.freedesktop.IBus.Shanti",
-                                   "Shanti Keyboard",
-                                   PROJECT_VERSION,
-                                   "GPL 3",
-                                   "See AboutBox",
-                                   "https://github.com/hasanmuammar/OpenBangla-Keyboard-Shanti",
-                                   engineCommand.c_str(),
-                                   "shanti-keyboard"
-    );
-
-    ibus_component_add_engine(component,
-                              ibus_engine_desc_new("Shanti",
-                                                   "Shanti Keyboard",
-                                                   "Shanti Keyboard IME for iBus",
-                                                   "bn",
-                                                   "GPL 3",
-                                                   "See About Dialog",
-                                                   iconPath.c_str(),
-                                                   "default"
-                              ));
+    advertised_spec = active_layout_spec();
+    component = build_component(advertised_spec ? advertised_spec : "bd");
     ibus_bus_register_component(bus, component);
 
     ibus_bus_set_global_engine_async(bus, "Shanti", -1, nullptr, nullptr, nullptr);

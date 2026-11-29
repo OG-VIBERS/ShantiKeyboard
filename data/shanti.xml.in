@@ -17,7 +17,7 @@
             <license>GPL 3</license>
             <author>Shanti Keyboard</author>
             <icon>@PROJECT_DATADIR@/icons/Shanti-Keyboard.png</icon>
-            <layout>default</layout>
+            <layout>bd</layout>
             <longname>Shanti Keyboard</longname>
             <description>Shanti Keyboard IME for iBus</description>
             <rank>0</rank>

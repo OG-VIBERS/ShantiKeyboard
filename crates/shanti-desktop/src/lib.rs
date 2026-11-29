@@ -97,7 +97,7 @@ pub fn component_xml(launcher: &Path, version: &str) -> String {
          \x20           <language>bn</language>\n\
          \x20           <license>GPL-3.0-or-later</license>\n\
          \x20           <author>Shanti</author>\n\
-         \x20           <layout>default</layout>\n\
+         \x20           <layout>bd</layout>\n\
          \x20           <rank>80</rank>\n\
          \x20           <symbol>অ</symbol>\n\
          \x20       </engine>\n\
