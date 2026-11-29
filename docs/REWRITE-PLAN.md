@@ -239,15 +239,24 @@ Through phase 1, upstream-merge semantics stay mostly intact except `src/shared/
 
 *Update this log — with a commit — every time a pending row is resolved.*
 
-## 10. Legacy upstream input fixes — finalized plan (2026-11-29)
+## 10. Legacy upstream input fixes — implemented (2026-11-29)
 
-**Status: planned, not implemented.** Both items are inherited upstream defects
-(see the 2026-11-29 decision-log row): they predate the Rust rewrite and the
-Flatpak, are still present in `upstream/develop`, and are therefore divergence
-work under §7 rather than phase-3 regressions. Both need real-session
-validation (Checklist §2–§3); CI cannot prove input delivery.
+**Status: implemented, pending real-session confirmation.** Both items are
+inherited upstream defects (see the 2026-11-29 decision-log row): they predate
+the Rust rewrite and the Flatpak, are still present in `upstream/develop`, and
+are therefore divergence work under §7 rather than phase-3 regressions. Both
+still need real-session validation (Checklist §2–§3); CI cannot prove input
+delivery.
+
+**Deviation from the plan below:** the name→XKB table lives in `shanti-core`
+(`src/xkb.rs`, exposed as `shanti_core_xkb_spec_for_name`), not in
+`shanti-layout`. `shanti-layout` is not imported by the CMake build and links
+`serde_json` + `zstd`; putting the C ABI there would have pulled both into the
+engine binary. `shanti-core` is already linked and is the engine's Rust half.
 
 ### 10.1 The system layout viewer shows the stale layout
+
+**Implemented in** `ced3f6b` (table + C ABI) and `263f962` (engine advert).
 
 **Symptom.** GNOME's "Show Keyboard Layout" keeps showing the previously
 active input source (English) after switching to Shanti.
@@ -312,6 +321,8 @@ bar, focus a text field, open GNOME's viewer, expect the mapped image; switch
 layouts again and confirm the viewer follows without logging out.
 
 ### 10.2 A non-US XKB layout keeps typing its own script
+
+**Implemented in** `7a6beb8`.
 
 **Symptom.** Switching from Arabic (or any non-US layout) to Shanti types
 Arabic; switching to English first is the current workaround.
