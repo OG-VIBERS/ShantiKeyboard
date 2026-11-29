@@ -1,0 +1,18 @@
+//! Engine core for the Shanti rewrite (see `docs/REWRITE-PLAN.md` phase 2):
+//! settings application, the key-event state machine, suggestion handling
+//! and the riti session, extracted from the IBus engine's `main.cpp` so the
+//! the platform shell reduces to libibus plumbing.
+//!
+//! The C ABI that the C++ shells consume lives in `ffi.rs`
+//! (`include/shanti-core.h`); the Rust-side state machine in `engine.rs`;
+//! the GUI settings-store mapping in `settings.rs`.
+
+mod engine;
+mod ffi;
+pub mod preview;
+mod settings;
+mod xkb;
+
+pub use engine::{KeyAction, ShantiCore};
+pub use settings::Viewport;
+pub use xkb::xkb_spec_for_name;

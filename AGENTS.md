@@ -2,13 +2,22 @@
 
 ## Project Overview
 
-Linux-only fork of OpenBangla Keyboard (Qt5 Bengali input method). Remotes: `origin` = this fork (`hasanmuammar/OpenBangla-Keyboard-Shanti`), `upstream` = `OpenBangla/OpenBangla-Keyboard`. All fork development happens on the `develop` branch; Windows/macOS are out of scope.
+Shanti Keyboard is a Linux-only fork of OpenBangla Keyboard focused on GNOME and IBus. Fork development currently happens on `rust-rewrite`; Windows/macOS are out of scope. Fcitx-specific code and workflows are kept on the separate `fcitx-support` branch.
 
-Layout: `src/engine/` (C++ IBus and Fcitx5 engine plugins, `common/`, plus the `riti` Rust transliteration engine built as a static lib via corrosion), `src/frontend/` (Qt5 GUI → the `openbangla-gui` binary), `src/ibus` engine binary is `ibus-engine-openbangla`, `src/shared/` (shared C++ utilities), `src/platform/` (Rust platform support). Keyboard layouts and language data live in `data/`. Fork-specific docs belong in `docs/wiki/`. The Flatpak manifest and guide are in `tools/flatpak/`, and CI workflows are in `.github/workflows/`. The adopted `docs/REWRITE-PLAN.md` is the phased roadmap for the eventual Rust (core) + GTK4/libadwaita (GUI) rewrite — consult it and its decision log before any rewrite-adjacent work.
+Layout: `src/engine/ibus/` contains the C++ libibus shell, `crates/` contains the Rust settings (`shanti-config`), path (`shanti-paths`), engine (`shanti-core`) and keysym (`shanti-keysyms`) crates, and `data/` contains layouts and language data. The GTK4/libadwaita GUI lives in `crates/shanti-gui`; the GNOME IBus Flatpak is `tools/flatpak/shanti-ibus.yml`; CI and release workflows are in `.github/workflows/`. Consult `docs/REWRITE-PLAN.md` before rewrite-adjacent work.
 
-## Submodules — required before building
+## Naming
 
-Two submodules are build dependencies: `src/engine/riti` and `cmake/corrosion-rs`. A fresh clone or plain `git pull` will NOT build. Always use:
+- Binaries: `shanti-gui`, `ibus-engine-shanti`.
+- IBus bus/component: `org.freedesktop.IBus.Shanti`; engine name `Shanti`.
+- Flatpak app: `org.shanti.ShantiIbus`.
+- User data: `~/.local/share/shanti-keyboard`; settings: `~/.config/Shanti/Shanti.conf`; build cache: `~/.cache/shanti-keyboard`.
+- Release bundles: `shanti-ibus-<arch>.flatpak` with checksum and provenance attestation.
+- Preserve legacy IBus migration and uninstall references marked as legacy.
+
+## Submodules
+
+`src/engine/riti` and `cmake/corrosion-rs` are build dependencies. Initialize them after a fresh clone and update them recursively:
 
 ```bash
 git pull --recurse-submodules
@@ -18,23 +27,40 @@ git submodule update --init --recursive
 
 ## Build and Development
 
-Preferred entry point is `tools/build.sh`; only run manual CMake when diagnosing the build system itself.
+Flatpak bundles are the primary build and distribution format. Build the GNOME
+IBus Flatpak locally with Flatpak Builder on `tools/flatpak/shanti-ibus.yml`:
 
 ```bash
-bash tools/build.sh --backend ibus      # or fcitx; default detects from desktop
-bash tools/build.sh --backend ibus --package   # release archive in ./dist instead of install
+flatpak-builder --user --install --force-clean \
+  --default-branch=stable \
+  /tmp/shanti-ibus-build tools/flatpak/shanti-ibus.yml
 ```
 
-Gotchas:
+CI builds and smoke-tests the Flatpak for x86_64 and aarch64 on every push.
 
-- Default action **builds and installs to the current user's home** — it is not a compile-only step. Use `--package` to only produce the `./dist` archive.
-- It may boot a temporary Toolbx/Distrobox/Podman/Docker build environment (prompted unless `-y`); with `-y` it refuses to install Podman or change host packages.
-- Build/staging state lives in `${XDG_CACHE_HOME:-$HOME/.cache}/openbangla-keyboard/build`— not in a repo `build/` dir. To force a clean CMake config, remove only that cache path.
-- Manual build: enable exactly one backend (`-DENABLE_IBUS=ON -DENABLE_FCITX=OFF` or the reverse), build out of tree with Ninja. In-source builds and both/neither backends are hard errors, as is non-Linux. Deps: Qt5 (Widgets, Network, Svg, DBus), CMake ≥ 3.18, Ninja, Rust/Cargo, libzstd dev, plus ibus-1.0 or Fcitx5Core (≥ 5.0.5) dev headers.
+Build an IBus source package when needed with:
 
-## Generated headers
+```bash
+bash tools/build.sh --backend ibus --package
+```
 
-`src/engine/riti` and `src/platform` are Rust crates whose C headers are cbindgen-generated; `src/platform/include/platform.h` is committed but must not be hand-edited. Regenerate it from `src/platform`:
+The default `tools/build.sh` action builds from source and installs to the
+current user's home; this is a source-build fallback for development and
+diagnosing the build system — not the recommended installation path. Use
+`--package` to produce `./dist` without installing. Build state is in
+`${XDG_CACHE_HOME:-$HOME/.cache}/shanti-keyboard/build`. The script may use
+Toolbx, Distrobox, Podman or Docker; it will not install Podman or change host
+packages in non-interactive mode.
+
+Manual CMake builds are for diagnosing the build system. Enable IBus, build
+out of tree with Ninja, and do not build from the source directory. The
+project requires Linux, CMake ≥ 3.18, Ninja, Rust/Cargo, Qt5 (Widgets,
+Network, Svg, DBus), libzstd and IBus development files.
+`-DBUILD_FRONTEND=OFF` skips the Qt GUI.
+
+## Generated Headers
+
+`src/platform/include/platform.h` is cbindgen-generated and must not be edited by hand. Regenerate from `src/platform` with:
 
 ```bash
 cbindgen --config cbindgen.toml --output include/platform.h
@@ -42,30 +68,20 @@ cbindgen --config cbindgen.toml --output include/platform.h
 
 ## Testing and Verification
 
-There is no unit-test suite. Verified checks:
-
-- `.github/workflows/ci.yml` compiles portable IBus/Fcitx5 variants and builds the Flatpak for x86_64 and aarch64. It ignores markdown/asciidoc-only commits.
-- `.github/workflows/package-test.yml` validates shell syntax, release archive/checksum integrity, archive paths and symlink containment, and offscreen GUI/data checks.
-- Offscreen GUI check that mirrors package-test (no desktop session needed):
-
-```bash
-QT_QPA_PLATFORM=offscreen ~/.local/bin/openbangla-gui --version
-QT_QPA_PLATFORM=offscreen ~/.local/bin/openbangla-gui --check-data
-```
-
-- For installer changes run `bash tools/install.sh` then `bash tools/uninstall.sh`; verify IBus registration with `ibus list-engine | grep -i -A3 -B2 openbangla`.
-- Engine behavior changes require actually typing Bangla in a real desktop/input-method session — CI/packaging checks do not cover that, and a successful Flatpak bundle build does not prove host IBus integration works.
-- Local Flatpak builds use `tools/flatpak/shanti-ibus.yml` (see its README); `appstreamcli compose` is known to fail on atomic distros (Bluefin, Bazzite) — see the shanti-alpha.1.4 CHANGELOG entry and docs/wiki/Development.md for the fixes.
+- `.github/workflows/ci.yml` builds the GNOME IBus Flatpak for x86_64 and aarch64 and compiles IBus source builds.
+- `.github/workflows/package-test.yml` checks shell syntax, archive integrity, package contents, GUI startup and data discovery.
+- For GUI smoke checks, use `GTK_A11Y=none` with `shanti-gui --version` and `shanti-gui --check-data`.
+- Engine behavior changes require typing Bangla through IBus in a real GNOME session; CI cannot verify input delivery.
+- Flatpak builds use `tools/flatpak/shanti-ibus.yml`. On atomic desktops, `appstreamcli compose` may need the distro AppStream tools; see the shanti-alpha.1.4 changelog entry and `docs/wiki/Development.md`.
+- Keep the Flatpak Builder state directory on the same filesystem as its target directory.
 
 ## Releases
 
-- Pushing a tag matching `shanti-alpha.*` triggers `.github/workflows/release.yml`: x86_64/aarch64 portable archives for both backends plus IBus-only Flatpaks, with checksums and GitHub provenance attestations, attached to a GitHub prerelease.
-- Release prep commits touch exactly two files: `CHANGELOG.md` (new `shanti-alpha.X` entry) and `release-tag.txt` (holds the next tag string, e.g. `shanti-alpha.1.4`). `version.txt` stays at the inherited upstream `3.0.0`.
-- Pre-releases `shanti-alpha.1` through `shanti-alpha.1.4` are published on GitHub Releases.
+Pushing a `shanti-alpha.*` tag builds x86_64 and aarch64 IBus Flatpak bundles with checksums and provenance attestations, then attaches them to a GitHub prerelease. Release preparation updates `CHANGELOG.md` and `release-tag.txt`; `version.txt` remains at the inherited upstream version.
 
 ## Conventions
 
-- Commit subjects are concise and imperative, describing the actual change (e.g. "Harden Flatpak builds against a broken host appstreamcli compose").
-- Keep the portable, user-local installation model: installers target the user's home, never system paths, and release archives must keep bundling `install.sh`/`uninstall.sh` so tarballs install without a source checkout.
-- Installer scripts share helper functions via `tools/portable/common.sh`, which ships beside them in the checkout and in every release archive (`install.sh` and `uninstall.sh` both source it). Never re-copy `die`/`log`/path-safety helpers into individual scripts.
-- Do not commit local build output, credentials, or machine-specific configuration.
+- Use concise imperative commit subjects.
+- Always commit and push the latest changes when wrapping up work in this repository.
+- Keep user-local installs under the user's home; do not write to system paths.
+- Do not commit build output, credentials or machine-specific configuration.

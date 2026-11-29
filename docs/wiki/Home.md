@@ -1,6 +1,6 @@
-# Shanti
+# Shanti Keyboard
 
-OpenBangla Keyboard Shanti is a Linux-focused fork of [OpenBangla Keyboard](https://github.com/OpenBangla/OpenBangla-Keyboard). The project focuses on a dependable user-local installation, package integrity, and compatibility with modern atomic Linux systems.
+Shanti Keyboard is a Linux-focused fork of [OpenBangla Keyboard](https://github.com/OpenBangla/OpenBangla-Keyboard), rebranded from the pre-rebrand "OpenBangla Keyboard Shanti" naming. The project focuses on a dependable user-local installation, package integrity, and compatibility with modern atomic Linux systems.
 
 **Project status:** Highly Experimental · Vibe-Coded
 
@@ -8,7 +8,7 @@ OpenBangla Keyboard Shanti is a Linux-focused fork of [OpenBangla Keyboard](http
 
 The primary target systems are Bluefin/Dakota, Bazzite, and similar modern atomic Linux distributions. Other Linux desktops may work, but compatibility should be treated as unverified unless supported by a documented test.
 
-Portable IBus and Fcitx5 packages and the IBus-only Flatpak are distributed through [GitHub Releases](https://github.com/hasanmuammar/OpenBangla-Keyboard-Shanti/releases). The Flatpak app ID is `org.openbangla.Shanti.IBus`; its GNOME host input-source setup is managed from the app's Settings panel. See the [IBus Flatpak guide](../../tools/flatpak/README.md).
+The GNOME IBus app `org.shanti.ShantiIbus` is distributed as an architecture-specific Flatpak bundle through [GitHub Releases](https://github.com/hasanmuammar/OpenBangla-Keyboard-Shanti/releases). See the [Flatpak guide](../../tools/flatpak/README.md).
 
 ## Project priorities
 
@@ -16,7 +16,7 @@ Portable IBus and Fcitx5 packages and the IBus-only Flatpak are distributed thro
 2. **Integrity:** validate package archives and downloads; verify provenance where available.
 3. **Input-method integration:** keep Bengali typing working through the relevant host input-method framework.
 4. **Maintainability:** reproducible build and packaging steps, automated checks, and actionable troubleshooting documentation.
-5. **Distribution choices:** retain the portable installer and evaluate additional formats only where their practical value and integration costs are understood.
+5. **Distribution choices:** Flatpak bundles (`shanti-ibus-<arch>.flatpak`) are the release format; the source-build path (`tools/build.sh`) is a fallback for development and local builds only.
 
 ## Documentation
 
@@ -24,7 +24,7 @@ Portable IBus and Fcitx5 packages and the IBus-only Flatpak are distributed thro
 
 - [Installation](Installation.md) — installation methods and prerequisites.
 - [Uninstallation](Uninstallation.md) — removing Shanti and its user-local integration.
-- [Input Methods](Input-Methods.md) — IBus/Fcitx5 selection and integration notes.
+- [Input Methods](Input-Methods.md) — GNOME IBus integration notes.
 - [Troubleshooting](Troubleshooting.md) — known issues and diagnostic steps.
 
 ### Implementation and contribution
@@ -35,7 +35,7 @@ Portable IBus and Fcitx5 packages and the IBus-only Flatpak are distributed thro
 
 ### Packaging and distribution
 
-- [Shanti IBus Flatpak](../../tools/flatpak/README.md) — build and publishing status.
+- [Shanti Flatpaks](../../tools/flatpak/README.md) — both packages, build and publishing status.
 
 ## Development principles
 

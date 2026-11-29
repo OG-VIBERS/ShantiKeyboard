@@ -1,7 +1,7 @@
-OpenBangla Keyboard Shanti is an experimental Linux-focused fork. This alpha release includes:
+Shanti Keyboard Shanti is an experimental Linux-focused fork. This alpha release is distributed as Flatpak bundles only:
 
-- Portable user-local archives for IBus and Fcitx5 on x86_64 and aarch64.
-- IBus-only Flatpak bundles for x86_64 and aarch64. Install the bundle matching your system architecture; the Flatpak's GNOME host-IBus integration is managed from the app's Settings panel.
-- SHA-256 checksums and GitHub build-provenance attestations for the published archives and Flatpak bundles.
+- IBus app bundle (`org.shanti.ShantiIbus`) for x86_64 and aarch64, integrating with the host's GNOME IBus setup.
+- Both bundles build on the same GNOME runtime (`org.gnome.Platform//51`) and give the same frontend experience; only the engine backend differs per desktop.
+- SHA-256 checksums and GitHub build-provenance attestations for the published Flatpak bundles.
 
-The Flatpak bundle is a direct download, not a configured Flatpak remote. It requires the separate Flathub runtime `org.kde.Platform//5.15-25.08`, which Flatpak normally downloads during app installation when Flathub is configured in the same user or system scope. See the [Flatpak guide](https://github.com/hasanmuammar/OpenBangla-Keyboard-Shanti/blob/develop/tools/flatpak/README.md) for installation and GNOME setup. See the [installation guide](https://github.com/hasanmuammar/OpenBangla-Keyboard-Shanti/blob/develop/docs/wiki/Installation.md) for the portable archives.
+The bundle pulls its runtime from Flathub during installation when Flathub is configured in the same scope. See the [Flatpak guide](https://github.com/hasanmuammar/OpenBangla-Keyboard-Shanti/blob/develop/tools/flatpak/README.md) for installation and GNOME setup.

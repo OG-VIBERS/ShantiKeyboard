@@ -10,16 +10,22 @@ source "$SCRIPT_DIR/portable/install.sh"
 
 ACTION=install
 REQUESTED_BACKEND=""
-NONINTERACTIVE="${OPENBANGLA_NONINTERACTIVE:-0}"
+NONINTERACTIVE="${SHANTI_NONINTERACTIVE:-0}"
 
 usage() {
     cat <<'EOF'
 Usage: tools/build.sh [options]
 
-Build OpenBangla Keyboard from source.
+Build Shanti Keyboard from source (source-build fallback only).
+
+Flatpak bundles (shanti-ibus-x86_64.flatpak / shanti-ibus-aarch64.flatpak)
+are the primary distribution format. Use tools/flatpak/shanti-ibus.yml with
+flatpak-builder for production builds, or download bundles from GitHub
+Releases. This source-build path is provided for development, local builds,
+and diagnosing the build system; it is not the recommended installation path.
 
 Options:
-  --backend BACKEND   Build IBus or Fcitx5. Default: detect from desktop.
+  --backend ibus      Build the IBus engine (the only backend in this branch).
   --package           Create a prebuilt Linux release archive in ./dist
                       instead of installing the build locally.
   -y, --yes           Do not ask before creating a temporary build environment.
@@ -30,7 +36,7 @@ EOF
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --backend)
-            [[ $# -ge 2 ]] || die "--backend requires ibus or fcitx."
+            [[ $# -ge 2 ]] || die "--backend requires ibus."
             REQUESTED_BACKEND="$2"
             shift 2
             ;;
@@ -52,13 +58,8 @@ while [[ $# -gt 0 ]]; do
     esac
 done
 
-case "$REQUESTED_BACKEND" in
-    ""|ibus|fcitx)
-        ;;
-    *)
-        die "Unsupported backend: $REQUESTED_BACKEND. Use ibus or fcitx."
-        ;;
-esac
+[[ -z "$REQUESTED_BACKEND" || "$REQUESTED_BACKEND" == ibus ]] ||
+    die "Unsupported backend: $REQUESTED_BACKEND. This branch supports IBus only."
 
 main() {
     require_linux
@@ -78,7 +79,7 @@ main() {
 
     log "Backend: $OBK_BACKEND"
     log "Build environment: $OBK_BUILDER"
-    log "Build mode: $ACTION"
+    log "Build mode: $ACTION (source-build fallback; Flatpak is primary)"
 
     if [[ "$NONINTERACTIVE" == 1 ]]; then
         if [[ "$OBK_BUILDER" != host ]] && ! builder_exists; then
@@ -92,17 +93,17 @@ main() {
         confirm_temporary_build
     fi
 
-    build_openbangla
+    build_shanti
 
     if [[ "$ACTION" == package ]]; then
-        package_openbangla
+        package_shanti
         cleanup_builder
-        log "Prebuilt package was created in ./dist/."
+        log "Prebuilt source package was created in ./dist/ (source-build fallback; Flatpak bundles are the release format)."
     else
-        install_openbangla
+        install_shanti
         verify_installation
         cleanup_builder
-        log "OpenBangla Keyboard was built and installed for the current user."
+        log "Shanti Keyboard was built from source and installed for the current user. Prefer Flatpak bundles for production use."
     fi
 }
 

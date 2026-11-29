@@ -1,0 +1,7 @@
+[Desktop Entry]
+Name=Shanti Keyboard
+Comment=An OpenSource, Unicode compliant Bengali Input Method.
+Exec=@BIN_DIR@/shanti-gui %f
+Icon=shanti-keyboard
+Type=Application
+Categories=Utility;Application;

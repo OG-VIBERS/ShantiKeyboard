@@ -1,14 +1,14 @@
 # Release template. Replace both @...@ values before distributing.
 [Flatpak Ref]
 Version=1
-Name=org.openbangla.Shanti.IBus
+Name=org.shanti.ShantiIbus
 Branch=stable
-Title=OpenBangla Keyboard Shanti (IBus)
+Title=Shanti Keyboard (IBus)
 Comment=Bengali input method for Linux desktops
-Description=OpenBangla Keyboard Shanti IBus Flatpak. Fcitx5 is not included.
+Description=Shanti Keyboard IBus Flatpak for GNOME.
 Url=@FLATPAK_REPO_URL@
 RuntimeRepo=https://dl.flathub.org/repo/flathub.flatpakrepo
 IsRuntime=false
 GPGKey=@FLATPAK_REPO_GPG_KEY_BASE64@
 SuggestRemoteName=shanti-ibus
-Homepage=https://github.com/hasanmuammar/OpenBangla-Keyboard-Shanti
+Homepage=https://github.com/hasanmuammar/Shanti-Keyboard

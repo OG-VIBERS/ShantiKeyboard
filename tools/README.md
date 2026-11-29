@@ -14,15 +14,15 @@ bash tools/install.sh --version TAG --verify-provenance
 
 This requires a published, attested release tag and fails closed if the attestation does not match this repository's release workflow and the selected tag. It remains optional so the ordinary install flow does not require the GitHub CLI.
 
-`tools/uninstall.sh` removes the user-local installation and backend registration. User data and caches are preserved unless separately requested with `--purge-data` or `--purge-cache`; removals are constrained to explicit OpenBangla targets.
+`tools/uninstall.sh` removes the user-local installation and backend registration. User data and caches are preserved unless separately requested with `--purge-data` or `--purge-cache`; removals are constrained to explicit Shanti targets.
 
-Release archives bundle `install.sh`, `uninstall.sh`, their `portable/` helpers and `release-tag.txt` under `share/openbangla-keyboard/`, so a downloaded archive can install, repair or uninstall without a source checkout. Installing relocates that directory into the user data directory (`~/.local/share/openbangla-keyboard/` by default).
+Release archives bundle `install.sh`, `uninstall.sh`, their `portable/` helpers and `release-tag.txt` under `share/shanti-keyboard/`, so a downloaded archive can install, repair or uninstall without a source checkout. Installing relocates that directory into the user data directory (`~/.local/share/shanti-keyboard/` by default).
 
 The portable installer is the primary installation path for this fork.
 
 ## External build and desktop projects
 
-The installer integrates with [Toolbx](https://github.com/containers/toolbox), [Distrobox](https://github.com/89luca89/distrobox), [Podman](https://github.com/containers/podman) or [Docker](https://github.com/moby/moby) for isolated builds, and with [IBus](https://github.com/ibus/ibus) or [Fcitx5](https://github.com/fcitx/fcitx5) for Linux input-method integration.
+The installer integrates with [Toolbx](https://github.com/containers/toolbox), [Distrobox](https://github.com/89luca89/distrobox), [Podman](https://github.com/containers/podman) or [Docker](https://github.com/moby/moby) for isolated builds, and with [IBus](https://github.com/ibus/ibus) for GNOME input-method integration.
 
 ## Source builds
 
