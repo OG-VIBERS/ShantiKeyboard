@@ -1,37 +1,42 @@
 = Shanti Keyboard
 
-**Shanti — Highly Experimental, Vibe-Coded Fork of OpenBangla Keyboard for Modern Linux Operating Systems, including Bazzite, Bluefin and similar atomic/image-based systems.**
+**A GNOME/IBus Bangla keyboard for Linux, distributed as a Flatpak.**
 
+image:https://img.shields.io/badge/platform-Linux-333333?logo=linux&logoColor=white[Linux] image:https://img.shields.io/badge/desktop-GNOME-41CD52?logo=gnome&logoColor=white[GNOME] image:https://img.shields.io/badge/input%20method-IBus-0F6CBD[IBus] image:https://img.shields.io/badge/distribution-Flatpak-064F8C[Flatpak] image:https://img.shields.io/badge/UI-GTK4-41CD52?logo=gnome&logoColor=white[GTK4] image:https://img.shields.io/badge/core-Rust-00599C?logo=rust&logoColor=white[Rust]
 
-### ⚠️ HIGHLY EXPERIMENTAL FORK
+Shanti Keyboard is an experimental, Linux-only fork of
+[OpenBangla Keyboard](https://github.com/OpenBangla/OpenBangla-Keyboard). It
+targets **GNOME with IBus** and ships as the `org.shanti.ShantiIbus` Flatpak on
+the GNOME 51 runtime. The upstream `riti` engine and language data are
+**retained**; the C++/Qt5 application and build glue are **rewritten in Rust**
+(GTK4/libadwaita GUI, `shanti-core` engine state machine,
+`shanti-config`/`shanti-paths` settings and paths).
 
-image:https://img.shields.io/badge/platform-Linux-333333?logo=linux&logoColor=white[Linux] image:https://img.shields.io/badge/input%20method-IBus-0F6CBD[Input methods] image:https://img.shields.io/badge/build-CMake%20%7C%20Flatpak-064F8C?logo=cmake&logoColor=white[CMake] image:https://img.shields.io/badge/UI-GTK4-41CD52?logo=gnome&logoColor=white[GTK4] image:https://img.shields.io/badge/C%2B%2B%20%7C%20Rust-00599C?logo=rust&logoColor=white[C++ and Rust]
-
-This repository is **Shanti Keyboard**, a **Linux-focused fork of OpenBangla Keyboard created to make it easy to install on modern Linux operating systems such as Bazzite and Bluefin**. It keeps the OpenBangla Keyboard codebase while adding a simpler prebuilt installation and runtime-bundling workflow for conventional Linux systems and modern atomic/image-based systems.
-
-The main purpose of this fork is to make a Bangla keyboard practical on modern Linux operating systems such as Bazzite and Bluefin, using user-local installation and bundled runtime libraries. Source building and release packaging are available through `tools/build.sh`.
-
-Shanti Keyboard is an open-source, Unicode-compliant **Bangla (Bengali) keyboard and input method for Linux**. It provides phonetic and fixed keyboard layouts, typing automation, dictionary support and autocorrection.
+It provides phonetic and fixed Bangla layouts, typing automation,
+dictionary-based suggestions and autocorrect.
 
 [WARNING]
 ====
-**EXPERIMENTAL • VIBE-CODED • FORK-SPECIFIC**
+**EXPERIMENTAL • FORK-SPECIFIC**
 
-This is an experimental fork. Some fork-specific installation, packaging, runtime-bundling and integration work is AI-assisted. Regressions, incomplete behaviour and Linux-specific integration problems are possible.
+This is an experimental fork. Some fork-specific installation, packaging and
+integration work is AI-assisted. Regressions, incomplete behaviour and
+Linux-specific integration problems are possible.
 
-**Do not report problems caused by this fork to the upstream OpenBangla Keyboard project.** Please report fork-specific bugs, installation failures and integration issues in this repository instead.
+**Do not report problems caused by this fork to the upstream OpenBangla Keyboard
+project.** Report fork-specific bugs, installation failures and integration
+issues in this repository instead.
 ====
 
 
 == What this fork provides
 
-* **Prebuilt Linux releases** for x86_64 and ARM64.
-* **GNOME IBus Flatpak:** the bundled app is `org.shanti.ShantiIbus`.
+* **GNOME IBus Flatpak** (`org.shanti.ShantiIbus`) for x86_64 and aarch64.
 * **IBus-only input integration** for GNOME.
 * **User-local installation** under `~/.local` without a system-wide package install.
-* **Source builds** remain available through `tools/build.sh`.
+* **Source builds** as a development fallback through `tools/build.sh`.
 * **Isolated source builds** using Toolbx, Distrobox, Podman, or Docker.
-* **Bundled GTK4/libadwaita runtime** for the user-local Flatpak installation.
+* **GNOME 51 runtime** supplied by Flatpak.
 * **Automatic IBus component registration** for user-local installations.
 * **User-local uninstaller** with optional cache removal.
 * **Legacy-safe upgrades:** installs from pre-rebrand releases (openbangla-keyboard paths, `org.openbangla.Shanti.IBus`) are migrated automatically to the new Shanti names on first run.
@@ -127,7 +132,7 @@ local builds when a Flatpak bundle is not available.
 
 === Build from source
 
-For development, local compilation, or release packaging, use the source-build script:
+For development, local compilation or build packaging, use the source-build script:
 
 [source,bash]
 ----
@@ -162,7 +167,7 @@ These projects are dependencies or integrations; they are not part of the Shanti
 
 == Uninstallation
 
-Remove the current-user prebuilt installation (it cleans both the current Shanti names and the legacy pre-rebrand names):
+Remove the current-user source-build installation (it cleans both the current Shanti names and the legacy pre-rebrand names):
 
 [source,bash]
 ----
@@ -261,7 +266,7 @@ Project-specific documentation is kept under `docs/` (see `docs/README.md`); the
 
 == Credits
 
-Shanti Keyboard retains the original OpenBangla Keyboard code and attribution, including the work of the original OpenBangla and Avro-related contributors. This repository is a Linux-focused fork that adds portable installation, release packaging, runtime-integration work and the Shanti rebrand.
+Shanti Keyboard retains the original OpenBangla Keyboard code and attribution, including the work of the original OpenBangla and Avro-related contributors. This repository is a Linux-focused fork that adds Flatpak packaging, GNOME IBus integration, the Rust rewrite and the Shanti rebrand.
 
 == License
 

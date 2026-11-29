@@ -1,18 +1,16 @@
 = Shanti Keyboard (শান্তি কিবোর্ড)
 
-**Shanti** এই Linux-focused OpenBangla Keyboard fork-এর project codename। এর লক্ষ্য হলো Bazzite, Bluefin এবং আধুনিক Linux system-এ Bangla input সহজ ও আরামদায়কভাবে ব্যবহার করা।
+**Linux-এর জন্য একটি GNOME/IBus Bangla keyboard, Flatpak হিসেবে বিতরণ করা হয়।**
 
-এই repository-টি **OpenBangla Keyboard-এর একটি Linux-focused fork — Shanti Keyboard**। মূল OpenBangla Keyboard codebase বজায় রেখে এই fork-এর উদ্দেশ্য হলো **সাধারণ Linux desktop এবং immutable বা image-based Linux system-এ Bangla keyboard সহজে install ও ব্যবহারযোগ্য করা**।
+Shanti Keyboard হলো [OpenBangla Keyboard](https://github.com/OpenBangla/OpenBangla-Keyboard)-এর একটি experimental, Linux-only fork। এটি **GNOME + IBus**-এর জন্য এবং `org.shanti.ShantiIbus` Flatpak হিসেবে GNOME 51 runtime-এ চলে। Upstream `riti` engine ও language data **রাখা হয়েছে**; C++/Qt5 application ও build glue **Rust-এ নতুন করে লেখা হয়েছে** (GTK4/libadwaita GUI, `shanti-core` engine state machine, `shanti-config`/`shanti-paths`)।
 
-এই fork-এর লক্ষ্য হলো **Bazzite, Bluefin এবং অন্যান্য Linux desktop-এ Bangla input সহজে ব্যবহার করা**। GitHub Releases পেজে GNOME-এর জন্য IBus Flatpak পাওয়া যায় — release asset হিসেবে এখন Flatpak-ই মূল বিতরণ মাধ্যম।
-
-Shanti Keyboard একটি open-source, Unicode-সমর্থিত **Bangla (Bengali) keyboard ও input method for Linux**। এতে phonetic ও fixed keyboard layout, typing automation, dictionary এবং autocorrection সুবিধা রয়েছে।
+এতে phonetic ও fixed Bangla layout, typing automation, dictionary-based suggestion এবং autocorrect রয়েছে।
 
 [WARNING]
 ====
 **EXPERIMENTAL • FORK-SPECIFIC**
 
-এটি একটি experimental fork। এই fork-এর কিছু installation, packaging, runtime-bundling ও integration কাজ AI-assisted। তাই regression, অসম্পূর্ণ behaviour এবং Linux-specific integration সমস্যা হতে পারে।
+এটি একটি experimental fork। এই fork-এর কিছু installation, packaging ও integration কাজ AI-assisted। তাই regression, অসম্পূর্ণ behaviour এবং Linux-specific integration সমস্যা হতে পারে।
 
 **এই fork-এর কারণে হওয়া সমস্যা upstream OpenBangla Keyboard project-এ report করবেন না।** Fork-specific bug, installation failure এবং integration issue এই repository-তেই report করুন।
 ====
@@ -31,13 +29,13 @@ Release: https://github.com/hasanmuammar/OpenBangla-Keyboard-Shanti/releases
 
 এই fork upstream-এর release cycle অনুসরণ করে না। CMake project version `version.txt`-এ এবং portable installer-এর default release tag `release-tag.txt`-এ রাখা হয়।
 
-* x86_64 ও ARM64-এর জন্য **prebuilt Linux release workflow**।
+* x86_64 ও ARM64-এর জন্য **GNOME IBus Flatpak bundle**।
 * **GNOME IBus Flatpak:** `org.shanti.ShantiIbus`।
 * এই branch-এ GNOME-এর জন্য IBus support।
 * বর্তমান user-এর জন্য `~/.local`-এ installation।
 * Source build-এর জন্য `tools/build.sh`।
 * Toolbx, Distrobox, Podman অথবা Docker-এর isolated source-build environment।
-* User-local Flatpak installation-এর জন্য bundled GTK4/libadwaita runtime।
+* User-local Flatpak installation-এর জন্য **GNOME 51 runtime**।
 * User-local IBus component registration।
 * User-local uninstaller ও optional cache removal।
 * **Legacy upgrade support:** rebrand-এর আগের release (openbangla-keyboard path ও `org.openbangla.Shanti.IBus`) থেকে ইনস্টল করলে প্রথম চালানোর সময় settings ও user data নতুন Shanti নামের path-এ স্বয়ংক্রিয়ভাবে migrate হয়।
