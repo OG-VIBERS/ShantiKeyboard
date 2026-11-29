@@ -117,7 +117,7 @@ unsafe extern "C" fn enable_cb(_engine: *mut c_void, _data: gpointer) {
             engine.core.apply_settings();
         }
         if let Some(advert) = app.advert.as_mut() {
-            advert.refresh(true);
+            advert.refresh(false);
         }
     });
 }
@@ -126,7 +126,7 @@ unsafe extern "C" fn focus_in_cb(_engine: *mut c_void, _data: gpointer) {
     log_debug!("IM Focus in");
     with(|app| {
         if let Some(advert) = app.advert.as_mut() {
-            advert.refresh(true);
+            advert.refresh(false);
         }
     });
 }
@@ -294,11 +294,7 @@ pub fn run(ibus_mode: bool) {
             bus,
         );
 
-        let advertised = if ibus_mode {
-            None
-        } else {
-            Some(active_layout_spec())
-        };
+        let advertised = Some(active_layout_spec());
 
         if ibus_mode {
             ffi::ibus_bus_request_name(bus, c"org.freedesktop.IBus.Shanti".as_ptr(), 0);
@@ -316,7 +312,7 @@ pub fn run(ibus_mode: bool) {
             );
         }
 
-        let advert = Advertiser::new(bus, advertised);
+        let advert = Advertiser::new(bus, advertised, !ibus_mode);
         STATE.with(|cell| {
             *cell.borrow_mut() = Some(AppState {
                 keymap,

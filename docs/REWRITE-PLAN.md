@@ -253,6 +253,7 @@ Through phase 1, upstream-merge semantics stay mostly intact except `src/shared/
 | 2026-11-29 | The libibus shell is Rust with a hand-written FFI, not a pure-Rust IBus crate | `ibus-engine` 0.3.1 has no `RegisterComponent`, no engine properties and no layout re-advert, hardcodes `/org/freedesktop/IBus/Engine/1` and needs rustc 1.99.1+; `ibus` 0.2.0 is abandoned. The C++ shell already used only ~20 libibus/GLib/xkbcommon calls, so `crates/shanti-ibus/src/ffi.rs` declares exactly those and keeps `unsafe` confined. This preserves dynamic component registration (required because a Flatpak cannot write `/usr/share/ibus/component`), the layout advert and `--ibus` mode. |
 | 2026-11-29 | Flatpak is the only build/install path; portable scripts are deleted | User direction: drop non-Flatpak support and make the source build produce a Flatpak. `tools/build.sh` now wraps `flatpak-builder` and emits `dist/shanti-ibus-<arch>.flatpak`; `tools/install.sh`, `tools/uninstall.sh` and `tools/portable/` are removed. This retires the uninstall-allowlist compatibility contract, so legacy user-local installs must be removed manually. CI/release keep direct `flatpak-builder` commands plus a `tools/build.sh --help` guard. |
 | 2026-11-29 | The IBus component advertises `us`, not `bd` | Advertising `bd` (or `bd(probhat)`) made GNOME switch to the host Bangla/Jatiya XKB source after a few correctly transliterated keys. Shanti does its own transliteration, so the host layout must stay neutral; the exact per-layout view remains the app's View Layout. This supersedes the earlier `bd`/`probhat` mapping. |
+| 2026-11-29 | `--ibus` mode does not re-register the component dynamically | The first focus-in/enable re-registration made IBus drop Shanti back to the host source after one or two keys. The host descriptor written by the app's setup flow is authoritative in `--ibus` mode; dynamic re-registration remains only for the standalone/default mode. |
 
 *Update this log — with a commit — every time a pending row is resolved.*
 
@@ -316,13 +317,12 @@ viewer cannot render a Shanti-specific map from a Flatpak.
 **Implementation.**
 1. `crates/shanti-core` — `pub fn xkb_spec_for_name(name: &str) -> &'static str`
    with a unit test over the eight shipped layout names.
-2. `crates/shanti-ibus/src/component.rs` — track the last advertised spec; on
-   change, re-register the component with `ibus_engine_desc_new(..., spec)`.
-   Refresh points: `enable`, `focus-in`, and before each session (where the
-   core already re-applies the settings store). Reading `layout/name` through
-   `shanti-config::Config` is enough; no JSON parsing in the shell.
-3. Update the four static descriptors above to `bd`, refresh the golden, and
-   note in `fixtures/README.md` that the layout value is now a deliberate
+2. `crates/shanti-ibus/src/component.rs` — track the last advertised spec; in
+   default (non-`--ibus`) mode, re-register on change. In `--ibus` mode the
+   host descriptor is authoritative and dynamic re-registration is disabled,
+   because it dropped the running engine.
+3. Update the four static descriptors above to `us`, refresh the golden, and
+   note in `fixtures/README.md` that the layout value is a deliberate
    divergence from the Qt capture.
 
 **Spike and fallback.** libibus 1.5.35-beta1 exposes only

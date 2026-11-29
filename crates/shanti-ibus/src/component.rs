@@ -88,25 +88,36 @@ pub fn build_component(layout: &str) -> *mut std::ffi::c_void {
 /// Re-advertises the component when the active Shanti layout changed, so the
 /// system layout viewer follows the top bar / settings selection. Throttled:
 /// the store is only re-read when a key arrives after a quiet period.
+///
+/// Dynamic re-registration is disabled in `--ibus` mode: re-registering the
+/// component makes IBus drop the running engine back to the host source after
+/// a key or two. The host descriptor written by the app's setup flow is used
+/// instead.
 pub struct Advertiser {
     bus: *mut std::ffi::c_void,
     advertised: Option<String>,
     last_refresh: i64,
+    dynamic: bool,
 }
 
 impl Advertiser {
-    /// `advertised` is `None` in `--ibus` mode (the host descriptor may still
-    /// carry the inherited "default", so the first refresh must register) and
-    /// the current spec in default mode.
-    pub fn new(bus: *mut std::ffi::c_void, advertised: Option<String>) -> Self {
+    /// `advertised` is `None` in default mode (the first refresh registers)
+    /// and the current spec in `--ibus` mode. `dynamic` enables re-registration
+    /// when the selected layout changes.
+    pub fn new(bus: *mut std::ffi::c_void, advertised: Option<String>, dynamic: bool) -> Self {
         Self {
             bus,
             advertised,
             last_refresh: 0,
+            dynamic,
         }
     }
 
     pub fn refresh(&mut self, force: bool) {
+        if !self.dynamic {
+            return;
+        }
+
         // SAFETY: GLib monotonic clock is always available.
         let now = unsafe { ffi::g_get_monotonic_time() };
         if !force && now - self.last_refresh < ffi::G_USEC_PER_SEC {
