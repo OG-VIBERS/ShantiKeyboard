@@ -9,31 +9,17 @@ disappears and the host XKB source (English) continues. `ibus engine` reports
 ## Root cause
 
 `crates/shanti-ibus/src/sys.rs` wrapped `IBusText` in a Rust `Text` type with a
-`Drop` that called `g_object_unref`. `LookupTable::append` did this:
+`Drop` that called `g_object_unref`. libibus keeps the `IBusText` pointers
+passed to `ibus_engine_update_preedit_text_with_mode`,
+`ibus_engine_update_auxiliary_text`, `ibus_engine_commit_text` and
+`ibus_lookup_table_append_candidate`; it does not copy them. Dropping `Text`
+at the end of each render call therefore left dangling pointers. The first
+crash was the lookup table: a later `ibus_lookup_table_clear` double-freed a
+candidate. Keeping only the candidate alive moved the crash to the next
+preedit/auxiliary update.
 
-```rust
-let text = Text::new(text);
-ibus_lookup_table_append_candidate(self.0, text.as_ptr());
-// text dropped here -> g_object_unref
-```
-
-`ibus_lookup_table_append_candidate` keeps the `IBusText` pointer in the lookup
-table; it does not copy the object. Dropping `Text` at the end of `append`
-therefore left a dangling candidate pointer. The first `ibus_lookup_table_clear`
-after a couple of keys could survive by allocator luck; the next clear
-double-freed the candidate and killed the engine.
-
-The reproduction log ended exactly at the third lookup:
-
-```text
-KEY ... action=UpdateCandidates
-RENDER lookup start candidates=2
-RENDER aux clear
-<process exits; no further log>
-```
-
-After changing `append` to keep the candidate alive, the same five-key test
-logged every key and the engine process stayed alive.
+The reproduction log ended at the third lookup or at a commit/reset, with the
+process gone and no Rust panic (the process was killed by the allocator).
 
 ## What introduced it
 
@@ -46,10 +32,9 @@ re-registration.
 
 ## Fix
 
-`LookupTable::append` now calls `std::mem::forget(text)` after
-`ibus_lookup_table_append_candidate`, transferring the candidate reference to
-the lookup table. `Text` is still RAII for preedit, auxiliary and commit text,
-which libibus does not retain.
+`Text` no longer implements `Drop`; the objects are intentionally leaked, which
+matches the C++ shell and keeps every pointer libibus retains alive. `Text` is
+still used for preedit, auxiliary, candidate and commit text.
 
 ## Validation
 

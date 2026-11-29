@@ -4,6 +4,9 @@ use std::ffi::CString;
 
 use crate::ffi;
 
+/// An `IBusText` wrapper. libibus keeps the pointers passed to the engine and
+/// lookup table, so the object is intentionally leaked (the C++ shell did the
+/// same); freeing it here caused use-after-free crashes.
 pub struct Text(*mut std::ffi::c_void);
 
 impl Text {
@@ -19,15 +22,8 @@ impl Text {
     }
 
     pub fn len(&self) -> u32 {
-        // SAFETY: `self.0` is a live IBusText owned by this wrapper.
+        // SAFETY: `self.0` is a live IBusText.
         unsafe { ffi::ibus_text_get_length(self.0) }
-    }
-}
-
-impl Drop for Text {
-    fn drop(&mut self) {
-        // SAFETY: `self.0` was created by `ibus_text_new_from_string`.
-        unsafe { ffi::g_object_unref(self.0) }
     }
 }
 
@@ -53,8 +49,6 @@ impl LookupTable {
         let text = Text::new(text);
         // SAFETY: both pointers are live for the duration of the call.
         unsafe { ffi::ibus_lookup_table_append_candidate(self.0, text.as_ptr()) }
-        // The lookup table keeps the candidate alive; do not unref it here.
-        std::mem::forget(text);
     }
 
     pub fn set_orientation(&mut self, horizontal: bool) {

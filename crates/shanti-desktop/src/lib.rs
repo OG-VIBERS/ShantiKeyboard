@@ -125,12 +125,7 @@ ibus_socket="${ibus_address#unix:path=}"
 ibus_socket="${ibus_socket%%,*}"
 [[ -n "$ibus_socket" && "$ibus_socket" == /* ]] || fail 'invalid host IBus socket path'
 
-host_config_home="${XDG_CONFIG_HOME:-$HOME/.config}"
-config_dir="$host_config_home/Shanti"
-flatpak_args=("--filesystem=$ibus_socket:ro" "--env=IBUS_ADDRESS=$ibus_address" "--env=XDG_CONFIG_HOME=$host_config_home")
-if [[ -d "$config_dir" ]]; then
-    flatpak_args+=("--filesystem=$config_dir:ro")
-fi
+flatpak_args=("--filesystem=$ibus_socket:ro" "--env=IBUS_ADDRESS=$ibus_address")
 
 flatpak_pid=""
 cleanup() {
