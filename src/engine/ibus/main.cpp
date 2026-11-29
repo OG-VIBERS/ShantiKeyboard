@@ -66,7 +66,11 @@ static void setup_us_keymap() {
     LOG_ERROR("[IM:iBus]: No xkb context; keyval normalization disabled.\n");
     return;
   }
-  xkb_us_map = xkb_keymap_new_from_names(xkb_ctx, nullptr, XKB_KEYMAP_COMPILE_NO_FLAGS);
+  /* The layout must be named explicitly: NULL rule names would compile the
+   * *system default* layout, which on a Bangla or Arabic desktop maps every
+   * keycode to that script. */
+  const struct xkb_rule_names names = {"evdev", "pc105", "us", "", nullptr};
+  xkb_us_map = xkb_keymap_new_from_names(xkb_ctx, &names, XKB_KEYMAP_COMPILE_NO_FLAGS);
   if (!xkb_us_map) {
     LOG_ERROR("[IM:iBus]: No US keymap; keyval normalization disabled.\n");
     return;
@@ -74,14 +78,25 @@ static void setup_us_keymap() {
   xkb_us_state = xkb_state_new(xkb_us_map);
 }
 
+/* Keyvals the core already understands: printable ASCII, the control range
+ * and the 0xff00+ keysym block (Return, BackSpace, arrows, modifiers). Only
+ * anything else — Arabic, Cyrillic, other scripts — needs translating, so a
+ * US or other Latin layout is left completely untouched. */
+static bool needs_normalization(guint keyval) {
+  if (keyval >= 0xff00) {
+    return false;
+  }
+  return keyval > 0x7e;
+}
+
 /* The US keyval for a physical key, or `fallback` when it cannot be mapped.
  *
  * Modifiers are deliberately not fed into the state: the core still applies
  * Shift/Ctrl/Alt/AltGr from the IBus state, so the base keyval is what it
- * wants. IBus keycodes are X11 keycodes, which coincide with the evdev codes
- * xkbcommon expects across the standard PC range. */
+ * wants. IBus keycodes use the X11 numbering, which is what xkbcommon
+ * expects (36 = Return, 38 = a, 24 = q, 22 = BackSpace, 65 = space). */
 static guint normalize_keyval(guint keyval, guint keycode) {
-  if (!xkb_us_state || keycode == 0) {
+  if (!xkb_us_state || keycode == 0 || !needs_normalization(keyval)) {
     return keyval;
   }
   const xkb_keysym_t sym = xkb_state_key_get_one_sym(xkb_us_state, keycode);
