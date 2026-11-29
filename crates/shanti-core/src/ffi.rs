@@ -173,6 +173,22 @@ pub unsafe extern "C" fn shanti_core_candidate_clicked(
     encode_action(borrow(core).candidate_clicked(index.max(0) as usize))
 }
 
+/// The XKB layout spec the desktop shell should be told about for a Shanti
+/// layout name (see [`crate::xkb_spec_for_name`]). A null or unknown name
+/// yields the Bangla fallback.
+///
+/// # Safety
+/// `name` must be null or a NUL-terminated string.
+/// Result must be freed with [`shanti_core_string_free`].
+#[no_mangle]
+pub unsafe extern "C" fn shanti_core_xkb_spec_for_name(name: *const c_char) -> *mut c_char {
+    if name.is_null() {
+        return owned(crate::xkb_spec_for_name(""));
+    }
+    let name = std::ffi::CStr::from_ptr(name).to_string_lossy();
+    owned(crate::xkb_spec_for_name(&name))
+}
+
 /// # Safety
 /// `text` must have been returned from this crate.
 #[no_mangle]

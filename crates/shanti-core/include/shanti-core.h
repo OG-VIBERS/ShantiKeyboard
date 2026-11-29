@@ -100,6 +100,11 @@ char *shanti_core_last_committed_text(ShantiCore *core); /* owned */
  * shanti_core_last_committed_text(). */
 int shanti_core_candidate_clicked(ShantiCore *core, int index);
 
+/* XKB layout spec to advertise to the desktop shell for a Shanti layout
+ * name (e.g. "bd" or "bd(probhat)"). Unknown or null names yield "bd".
+ * Result is owned; free with shanti_core_string_free(). */
+char *shanti_core_xkb_spec_for_name(const char *name);
+
 /* Free strings returned by this crate. */
 void shanti_core_string_free(char *text);
 

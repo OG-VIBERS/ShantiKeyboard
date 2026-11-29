@@ -11,6 +11,8 @@ mod engine;
 mod ffi;
 pub mod preview;
 mod settings;
+mod xkb;
 
 pub use engine::{KeyAction, ShantiCore};
 pub use settings::Viewport;
+pub use xkb::xkb_spec_for_name;
