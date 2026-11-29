@@ -88,5 +88,9 @@ pkg_check_modules(ZSTD REQUIRED libzstd)
 
 pkg_check_modules(IBUS REQUIRED ibus-1.0)
 
+# The IBus shell normalizes keyvals to the US basis with libxkbcommon, so a
+# non-US XKB layout (Arabic, Cyrillic, ...) still types Bangla.
+pkg_check_modules(XKBCOMMON REQUIRED xkbcommon)
+
 add_subdirectory(src/engine)
 add_subdirectory(src/platform)

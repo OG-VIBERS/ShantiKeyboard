@@ -28,6 +28,7 @@
  *  GUI writes. */
 
 #include <ibus.h>
+#include <xkbcommon/xkbcommon.h>
 #include <cstring>
 #include <filesystem>
 #include <string>
@@ -45,8 +46,50 @@ static IBusEngine *engine = nullptr;
  * host XKB data, so this must always be a name that really exists. */
 static char *advertised_spec = nullptr;
 static gint64 last_spec_refresh = 0;
+
+/* US keymap used to normalize keyvals. IBus does not change the XKB layout
+ * when the target engine is not an xkb engine, so a client on the Arabic (or
+ * any non-US) layout keeps sending Arabic keyvals; the core does not know
+ * them and passes them through, which types Arabic. Translating the physical
+ * keycode through a US keymap yields the keyval the core expects. */
+static struct xkb_context *xkb_ctx = nullptr;
+static struct xkb_keymap *xkb_us_map = nullptr;
+static struct xkb_state *xkb_us_state = nullptr;
 static IBusLookupTable *table = nullptr;
 static gint id = 0;
+
+/************************************* Keyval normalization **********************************/
+
+static void setup_us_keymap() {
+  xkb_ctx = xkb_context_new(XKB_CONTEXT_NO_FLAGS);
+  if (!xkb_ctx) {
+    LOG_ERROR("[IM:iBus]: No xkb context; keyval normalization disabled.\n");
+    return;
+  }
+  xkb_us_map = xkb_keymap_new_from_names(xkb_ctx, nullptr, XKB_KEYMAP_COMPILE_NO_FLAGS);
+  if (!xkb_us_map) {
+    LOG_ERROR("[IM:iBus]: No US keymap; keyval normalization disabled.\n");
+    return;
+  }
+  xkb_us_state = xkb_state_new(xkb_us_map);
+}
+
+/* The US keyval for a physical key, or `fallback` when it cannot be mapped.
+ *
+ * Modifiers are deliberately not fed into the state: the core still applies
+ * Shift/Ctrl/Alt/AltGr from the IBus state, so the base keyval is what it
+ * wants. IBus keycodes are X11 keycodes, which coincide with the evdev codes
+ * xkbcommon expects across the standard PC range. */
+static guint normalize_keyval(guint keyval, guint keycode) {
+  if (!xkb_us_state || keycode == 0) {
+    return keyval;
+  }
+  const xkb_keysym_t sym = xkb_state_key_get_one_sym(xkb_us_state, keycode);
+  if (sym == XKB_KEY_NoSymbol) {
+    return keyval;
+  }
+  return static_cast<guint>(sym);
+}
 
 /************************************* Layout advert **********************************/
 
@@ -187,6 +230,9 @@ gboolean engine_process_key_event_cb(IBusEngine *engine,
    * already had focus. Throttled inside. */
   refresh_advertised_layout(FALSE);
 
+  /* The core's keysym table is keyed by US keyvals. */
+  keyval = normalize_keyval(keyval, keycode);
+
   switch (shanti_core_key_event(core, keyval, state)) {
     case SHANTI_KEY_PASS_THROUGH:
       return FALSE;
@@ -292,6 +338,7 @@ void start_setup(bool ibus) {
   LOG_DEBUG("[IM:iBus]: Started IM facilities.\n");
 
   ibus_init();
+  setup_us_keymap();
 
   bus = ibus_bus_new();
   g_signal_connect(bus, "disconnected", G_CALLBACK(engine_disconnected_cb), NULL);
