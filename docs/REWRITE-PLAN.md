@@ -1,8 +1,8 @@
 # Shanti Rewrite Plan — Rust core, GTK4/libadwaita GUI
 
-**Status:** In progress on `rust-rewrite`; phases land incrementally and keep the GNOME/IBus branch shippable.
+**Status:** implemented on `develop`; phases landed incrementally and kept the GNOME/IBus branch shippable.
 **Last reviewed:** 2026-11-29
-**Development branch:** `rust-rewrite`
+**Development branch:** `develop` (the only branch; `rust-rewrite` was merged and removed).
 **Related docs:** [Project Status](STATUS.md) · [Project Checklist](PROJECT-CHECKLIST.md) · [Development wiki](wiki/Development.md) · `.github/workflows/` CI contracts
 
 **Current development scope:** GNOME with IBus. Fcitx-specific implementation and workflows belong on `fcitx-support`; this branch builds and releases only the IBus Flatpak. The remaining Fcitx source files in this checkout are legacy carry-over and are not a target for new work here.
@@ -42,11 +42,17 @@ Non-negotiable invariants carried across the entire rewrite:
 |---|---|---|---|
 | `src/engine/riti/` (git submodule) | Rust | ~5.3k lines | The real engine: phonetic algorithm, khipro parser, suggestions, keycodes, config model. Exposes a C API via cbindgen (`include/riti.h`). |
 | `src/engine/ibus/main.cpp` | C++ | current IBus shell | `ibus-engine-shanti`: libibus rendering and event glue around the Rust state machine in `crates/shanti-core`. |
-| `src/engine/fcitx/` | C++ | legacy carry-over | Out of scope for `rust-rewrite`; Fcitx work is maintained on `fcitx-support`. |
+| `src/engine/fcitx/` | C++ | legacy carry-over | Out of scope for this branch; Fcitx work is maintained on `fcitx-support`. |
 | `src/frontend/` (main, TopBar, KeyboardWidget, SettingsDialog, About/AutoCorrect dialogs, LayoutViewer, FlatpakIbusIntegration, PlatformConfig, SingleInstance, AvroPhonetic, …) | C++/Qt5 | **deleted** — replaced by `crates/shanti-gui` (GTK4/libadwaita) | Retired in phase 3; kept here only as rewrite history. |
 | `src/shared/` (Settings, FileSystem, Log) | C++/Qt5 | **deleted** — replaced by `crates/shanti-config` and `crates/shanti-paths` | Retired in phase 3. |
 | `src/platform/` | Rust | small | Platform support crate, cbindgen C header (committed). |
 | `data/`, `src/engine/riti/data/` | JSON | — | Layouts (v3 transliteration format), dictionary, suffix, regex, autocorrect. **Not rewritten.** |
+
+**Retained vs rewritten:** the `riti` engine submodule and the shipped data
+are retained unchanged; the C++/Qt5 application, settings/path helpers,
+keysyms, layout model, desktop integration and GUI are rewritten in Rust; the
+Qt frontend is deleted and the C++ libibus shell is reduced to plumbing. The
+authoritative table is in [STATUS.md](STATUS.md#retained-vs-rewritten-at-a-glance).
 
 Key consequences of these facts:
 

@@ -42,6 +42,44 @@ Release: https://github.com/hasanmuammar/OpenBangla-Keyboard-Shanti/releases
 * User-local uninstaller ও optional cache removal।
 * **Legacy upgrade support:** rebrand-এর আগের release (openbangla-keyboard path ও `org.openbangla.Shanti.IBus`) থেকে ইনস্টল করলে প্রথম চালানোর সময় settings ও user data নতুন Shanti নামের path-এ স্বয়ংক্রিয়ভাবে migrate হয়।
 
+== যা রাখা হয়েছে ও যা নতুন করে লেখা হয়েছে
+
+Shanti upstream-এর Bangla engine ও data রেখে দেয়; C++/Qt5 application ও build
+glue-কে Rust দিয়ে নতুন করে লেখে। GNOME IBus Flatpak-ই একমাত্র সমর্থিত
+বিতরণ; source build শুধু development fallback।
+
+[cols="1,2"]
+|===
+|OpenBangla থেকে যা রাখা হয়েছে |Shanti-তে যা নতুন করে লেখা হয়েছে
+
+|`riti` engine submodule (`src/engine/riti/`)
+|Settings store (`shanti-config`)
+
+|Layout, dictionary, suffix, regex, autocorrect, font (`data/`)
+|Path/XDG discovery (`shanti-paths`)
+
+|IBus component/engine নাম ও `--ibus` contract
+|Keysym table (`shanti-keysyms`)
+
+|QSettings INI format ও `--version` / `--check-data`
+|Engine state machine (`shanti-core`)
+
+|User-local install model ও uninstall allowlist
+|Layout model ও image decode (`shanti-layout`)
+
+|—
+|Host IBus integration (`shanti-desktop`)
+
+|—
+|GUI (`shanti-gui`, GTK4/libadwaita; Qt5 frontend-এর বদলে)
+
+|—
+|IBus shell কেবল libibus plumbing (`src/engine/ibus/main.cpp`)
+|===
+
+মুছে ফেলা হয়েছে: Qt5 frontend (`src/frontend/`) ও `src/shared/`। Fcitx5
+আলাদা `fcitx-support` branch-এ। পুরো gap register: `docs/STATUS.md`।
+
 == Bangla keyboard ও input-method features
 
 Shanti Keyboard codebase Linux-এ Bangla typing-এর জন্য ব্যবহারযোগ্য এবং এতে রয়েছে:

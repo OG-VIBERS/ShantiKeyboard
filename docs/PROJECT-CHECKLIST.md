@@ -1,7 +1,7 @@
 # Shanti Project Checklist
 
 **Status last reviewed:** 2026-11-29
-**Development branch:** `rust-rewrite`
+**Development branch:** `develop` (the only branch).
 This checklist distinguishes repository implementation, CI evidence, real-desktop validation, and publication. A green build does not imply that the input method has been functionally tested.
 
 **Current development scope:** bundled GNOME IBus Flatpak packaging. Fcitx-specific implementation is maintained on the separate `fcitx-support` branch.

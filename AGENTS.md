@@ -7,8 +7,8 @@ and IBus. It ships a GNOME IBus Flatpak (`org.shanti.ShantiIbus`) built on the
 GNOME 51 runtime. Windows and macOS are out of scope. Fcitx-specific code and
 workflows live on the separate `fcitx-support` branch.
 
-Development happens on `rust-rewrite`; `develop` is the release branch. Release
-tags match `shanti-alpha.*`.
+Development happens on `develop`, which is the only branch. Release tags match
+`shanti-alpha.*`.
 
 ## Repository map
 

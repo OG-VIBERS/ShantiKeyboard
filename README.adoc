@@ -36,6 +36,45 @@ This is an experimental fork. Some fork-specific installation, packaging, runtim
 * **User-local uninstaller** with optional cache removal.
 * **Legacy-safe upgrades:** installs from pre-rebrand releases (openbangla-keyboard paths, `org.openbangla.Shanti.IBus`) are migrated automatically to the new Shanti names on first run.
 
+== Retained vs rewritten
+
+Shanti keeps the upstream Bangla engine and data, and replaces the C++/Qt5
+application and build glue with Rust. The GNOME IBus Flatpak is the only
+supported distribution; source builds are a development fallback.
+
+[cols="1,2"]
+|===
+|Retained from OpenBangla |Rewritten in Shanti
+
+|`riti` engine submodule (`src/engine/riti/`)
+|Settings store (`shanti-config`)
+
+|Layouts, dictionary, suffix, regex, autocorrect, font (`data/`)
+|Path/XDG discovery (`shanti-paths`)
+
+|IBus component/engine names and `--ibus` contract
+|Keysym tables (`shanti-keysyms`)
+
+|QSettings INI format and `--version` / `--check-data`
+|Engine state machine (`shanti-core`)
+
+|User-local install model and uninstall allowlist
+|Layout model and image decode (`shanti-layout`)
+
+|—
+|Host IBus integration (`shanti-desktop`)
+
+|—
+|GUI (`shanti-gui`, GTK4/libadwaita; replaces the Qt5 frontend)
+
+|—
+|IBus shell reduced to libibus plumbing (`src/engine/ibus/main.cpp`)
+|===
+
+Deleted: the Qt5 frontend (`src/frontend/`) and `src/shared/`. Fcitx5 lives on
+the separate `fcitx-support` branch. The full gap register is
+`docs/STATUS.md`.
+
 == Bangla keyboard and input-method features
 
 The Shanti Keyboard codebase is built for Bangla typing on Linux and includes:
@@ -160,7 +199,7 @@ The build requires CMake, Ninja, a C/C++ compiler, Rust/Cargo, zstd development 
 
 == Development
 
-The project is developed on the `rust-rewrite` branch; `develop` is the release branch.
+The project is developed on the `develop` branch, which is the only branch.
 
 For normal use, install the Flatpak bundle. For source development and local compilation, use `tools/build.sh`.
 

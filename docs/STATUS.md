@@ -1,12 +1,40 @@
 # Shanti Keyboard — Project Status and Gap Register
 
-**Last audited:** 2026-11-29 (commit `0771e01`, tag `shanti-alpha.1.5`).
-**Development branch:** `rust-rewrite`. **Release branch:** `develop`.
-**Scope of this register:** GNOME + IBus only. Fcitx lives on `fcitx-support`;
-Windows and macOS are out of scope.
+**Last audited:** 2026-11-29 (commit `b209f77`, tag `shanti-alpha.1.5`).
+**Development branch:** `develop` (the only branch).
+**Scope of this register:** GNOME + IBus only. Fcitx lives on the separate
+`fcitx-support` branch; Windows and macOS are out of scope.
 
 This is the single source of truth for what is done, what is incomplete, and
 what was dropped. Other documents link here instead of restating the lists.
+
+## Retained vs rewritten at a glance
+
+The fork keeps the upstream engine and data, and replaces the C++/Qt5
+application and build glue with Rust. Nothing was rewritten for its own sake:
+the table below is the contract.
+
+| Original (OpenBangla / Qt5) | Status in Shanti | Where |
+|---|---|---|
+| `riti` input engine (Rust submodule) | **Retained unchanged** | `src/engine/riti/` |
+| Layout JSON, dictionary, suffix, regex, autocorrect, font | **Retained** | `data/`, `src/engine/riti/data/` |
+| IBus component/engine names, `--ibus` mode, `ibus-engine-shanti` | **Retained contract** | `data/shanti.xml.in`, `src/engine/ibus/` |
+| QSettings INI store format, `--version` / `--check-data` | **Retained format**, rebranded path | `crates/shanti-config`, `crates/shanti-paths` |
+| User-local install model and uninstall allowlist | **Retained** | `tools/uninstall.sh` |
+| `src/shared/Settings.cpp`, `FileSystem.cpp` | **Rewritten in Rust** | `shanti-config`, `shanti-paths` |
+| Per-engine `keycode.h` tables | **Rewritten**, single-sourced | `shanti-keysyms` |
+| Engine state machine inside `main.cpp` | **Rewritten in Rust** | `shanti-core` |
+| `src/frontend/Layout.*`, `LayoutViewer`, base91 decoder | **Rewritten in Rust** | `shanti-layout`, `shanti-gui` |
+| `FlatpakIbusIntegration.cpp` | **Rewritten in Rust** | `shanti-desktop` |
+| Qt5 frontend (`src/frontend/`, `src/shared/`) | **Deleted** | — |
+| IBus C++ shell | **Reduced, not deleted** (libibus plumbing only) | `src/engine/ibus/main.cpp` |
+| Fcitx5 engine and UI | **Moved off this branch** | `fcitx-support` |
+| KDE/Qt5 Flatpak manifest | **Replaced** by the GNOME 51 manifest | `tools/flatpak/shanti-ibus.yml` |
+
+**Flatpak focus.** The GNOME IBus Flatpak (`org.shanti.ShantiIbus` on
+`org.gnome.Platform//51`) is the only supported distribution. Source builds
+via `tools/build.sh` are a development fallback. Releases are Flatpak-only;
+there are no portable archives for current releases.
 
 ## 1. Verified state
 

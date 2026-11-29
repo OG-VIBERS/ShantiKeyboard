@@ -1,6 +1,27 @@
 # Architecture — Shanti Linux Fork
 
-Shanti Keyboard is a Linux-focused fork of [OpenBangla Keyboard](https://github.com/OpenBangla/OpenBangla-Keyboard). It currently targets GNOME and IBus. Distribution is Flatpak-first (`shanti-ibus-x86_64.flatpak` / `shanti-ibus-aarch64.flatpak`); source builds via `tools/build.sh` are a fallback for development and diagnosing the build system.
+Shanti Keyboard is a Linux-focused fork of [OpenBangla Keyboard](https://github.com/OpenBangla/OpenBangla-Keyboard). It currently targets GNOME and IBus. The GNOME IBus Flatpak (`org.shanti.ShantiIbus`) is the only supported distribution; source builds via `tools/build.sh` are a development fallback.
+
+## Retained vs rewritten
+
+The fork does **not** reimplement the Bangla engine. It keeps the upstream
+`riti` Rust engine and the shipped data, and replaces the C++/Qt5 application,
+settings/path helpers and build glue with Rust crates.
+
+| Retained from upstream | Rewritten in this fork |
+|---|---|
+| `riti` engine submodule (`src/engine/riti/`) | Settings store: `shanti-config` |
+| Layouts, dictionary, suffix, regex, autocorrect, font (`data/`) | Path/XDG discovery: `shanti-paths` |
+| IBus component/engine names and `--ibus` contract | Keysym tables: `shanti-keysyms` |
+| QSettings INI format and CLI flags | Engine state machine: `shanti-core` |
+| User-local install model and uninstall allowlist | Layout model/image decode: `shanti-layout` |
+| — | Host IBus integration: `shanti-desktop` |
+| — | GUI: `shanti-gui` (GTK4/libadwaita, replaces Qt5) |
+| — | IBus shell reduced to libibus plumbing (`src/engine/ibus/main.cpp`) |
+
+Deleted: the Qt5 frontend (`src/frontend/`) and `src/shared/`. Moved off this
+branch: Fcitx5 (`fcitx-support`). See [Project Status](../STATUS.md) for the
+full gap register.
 
 ## Delivery paths
 

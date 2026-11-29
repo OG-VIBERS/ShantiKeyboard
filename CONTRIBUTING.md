@@ -8,8 +8,8 @@ Current work targets the GNOME IBus Flatpak and its bundled desktop integration.
 
 ## Development branch
 
-Use `rust-rewrite` for current IBus rewrite work. `develop` is the release
-branch; Fcitx-specific work belongs on `fcitx-support`.
+Use `develop` for current IBus work; it is the only branch. Fcitx-specific
+work belongs on `fcitx-support`.
 
 ## Testing
 

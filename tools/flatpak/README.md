@@ -142,7 +142,7 @@ aarch64 and uploads downloadable artifacts named
 `gh` using the run ID:
 
 ```sh
-gh -R hasanmuammar/OpenBangla-Keyboard-Shanti run list --branch rust-rewrite
+gh -R hasanmuammar/OpenBangla-Keyboard-Shanti run list --branch develop
 gh -R hasanmuammar/OpenBangla-Keyboard-Shanti run download <run-id> \
   -n shanti-ibus-flatpak-x86_64 -D /tmp/shanti-flatpak-test
 flatpak install --user --reinstall /tmp/shanti-flatpak-test/shanti-ibus-x86_64.flatpak

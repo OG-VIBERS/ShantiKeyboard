@@ -1,6 +1,6 @@
 # Development — Shanti Keyboard
 
-Development happens on `rust-rewrite`. Flatpak bundles are the primary
+Development happens on `develop` (the only branch). Flatpak bundles are the primary
 distribution format; source builds via `tools/build.sh` are a fallback for
 development and diagnosing the build system.
 
