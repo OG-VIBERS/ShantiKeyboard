@@ -55,6 +55,11 @@ static gint64 last_spec_refresh = 0;
 static struct xkb_context *xkb_ctx = nullptr;
 static struct xkb_keymap *xkb_us_map = nullptr;
 static struct xkb_state *xkb_us_state = nullptr;
+
+/* IBus reports evdev keycodes (18 = E, 33 = F, 50 = M) while xkbcommon's
+ * evdev keycodes file numbers keys X11-style (18 = 9, 33 = P), so the evdev
+ * code needs the +8 offset. Verified on a real session: 33 -> 41 -> 'f'. */
+static const guint XKB_KEYCODE_OFFSET = 8;
 static IBusLookupTable *table = nullptr;
 static gint id = 0;
 
@@ -93,10 +98,12 @@ static bool needs_normalization(guint keyval) {
  *
  * Modifiers are deliberately not fed into the state: the core still applies
  * Shift/Ctrl/Alt/AltGr from the IBus state, so the base keyval is what it
- * wants. IBus keycodes use the X11 numbering, which is what xkbcommon
- * expects (36 = Return, 38 = a, 24 = q, 22 = BackSpace, 65 = space). */
+ * wants. `keycode` is the evdev code from IBus plus
+ * [`XKB_KEYCODE_OFFSET`]; xkbcommon then returns the US keysym for that
+ * physical key (41 = f, 38 = a, 58 = m, 36 = Return).
+ */
 static guint normalize_keyval(guint keyval, guint keycode) {
-  if (!xkb_us_state || keycode == 0 || !needs_normalization(keyval)) {
+  if (!needs_normalization(keyval) || !xkb_us_state || keycode == 0) {
     return keyval;
   }
   const xkb_keysym_t sym = xkb_state_key_get_one_sym(xkb_us_state, keycode);
@@ -246,7 +253,7 @@ gboolean engine_process_key_event_cb(IBusEngine *engine,
   refresh_advertised_layout(FALSE);
 
   /* The core's keysym table is keyed by US keyvals. */
-  keyval = normalize_keyval(keyval, keycode);
+  keyval = normalize_keyval(keyval, keycode + XKB_KEYCODE_OFFSET);
 
   switch (shanti_core_key_event(core, keyval, state)) {
     case SHANTI_KEY_PASS_THROUGH:
