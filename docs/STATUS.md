@@ -75,6 +75,7 @@ deleted. Releases are Flatpak-only.
 | G7 | C++ libibus shell replaced by the Rust `shanti-ibus` crate. | `crates/shanti-ibus/` |
 | G8 | Portable source/install path removed; `tools/build.sh` is Flatpak-only and `tools/install.sh` is deleted. | `tools/build.sh` |
 | G11 | `src/engine/fcitx/` residue deleted. | `develop` tree |
+| G13 | Engine exited after 1–2 keys because `LookupTable::append` dropped the `IBusText` retained by the table. | `docs/ENGINE-EXIT-ROOT-CAUSE.md` |
 
 ## 3. Dropped / unsupported
 

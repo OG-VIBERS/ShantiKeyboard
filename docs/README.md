@@ -7,7 +7,8 @@ and CI contracts live in the project files; the gap register is
 ## Project status
 
 - [`STATUS.md`](STATUS.md) — verified state, gaps (G1–G12), dropped features
-  (D1–D12), and doc-vs-code mismatches. **Read this first.**
+  (D1–D15), and doc-vs-code mismatches. **Read this first.**
+- [`ENGINE-EXIT-ROOT-CAUSE.md`](ENGINE-EXIT-ROOT-CAUSE.md) — why the engine died after the first keys.
 - [`PROJECT-CHECKLIST.md`](PROJECT-CHECKLIST.md) — tracked project work.
 - [`REWRITE-PLAN.md`](REWRITE-PLAN.md) — the Rust/GTK rewrite plan and decision log.
 - [`../CHANGELOG.md`](../CHANGELOG.md) — release history.

@@ -53,6 +53,8 @@ impl LookupTable {
         let text = Text::new(text);
         // SAFETY: both pointers are live for the duration of the call.
         unsafe { ffi::ibus_lookup_table_append_candidate(self.0, text.as_ptr()) }
+        // The lookup table keeps the candidate alive; do not unref it here.
+        std::mem::forget(text);
     }
 
     pub fn set_orientation(&mut self, horizontal: bool) {
