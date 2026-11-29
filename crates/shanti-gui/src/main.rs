@@ -113,11 +113,21 @@ fn load_active_layout_into_viewer(
 
 fn create_layout_viewer_window() -> (adw::Window, Rc<RefCell<layout_viewer::LayoutViewer>>) {
     let viewer = Rc::new(RefCell::new(layout_viewer::LayoutViewer::new()));
+
+    // A header bar gives the window its title, close/minimize/maximize
+    // controls and a drag handle; without it the window was a bare
+    // undecorated box that could be neither moved nor dismissed.
+    let header = HeaderBar::new();
+
+    let content = GtkBox::new(Orientation::Vertical, 0);
+    content.append(&header);
+    content.append(viewer.borrow().content());
+
     let dialog = adw::Window::builder()
         .title("Keyboard Layout Viewer")
         .default_width(914)
         .default_height(400)
-        .content(viewer.borrow().content())
+        .content(&content)
         .build();
     dialog.set_hide_on_close(true);
 

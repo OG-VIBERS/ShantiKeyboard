@@ -1,6 +1,12 @@
+use std::cell::Cell;
+use std::rc::Rc;
+
 use adw::prelude::*;
 use gtk::gdk;
-use gtk::{Box as GtkBox, Button, GestureClick, Window};
+use gtk::{Box as GtkBox, Button, GestureDrag, Window};
+
+/// Pointer travel, in pixels, before a press on the bar turns into a move.
+const DRAG_THRESHOLD: f64 = 8.0;
 
 pub struct TopBar {
     pub window: Window,
@@ -16,6 +22,9 @@ impl TopBar {
         let window = Window::builder()
             .title("Shanti Keyboard")
             .decorated(false) // frameless
+            // A fixed-size bar: no resize grip and nothing for a window
+            // manager to maximize.
+            .resizable(false)
             .default_width(220)
             .default_height(44)
             .build();
@@ -56,27 +65,52 @@ impl TopBar {
 
         window.set_child(Some(&content));
 
-        // Frameless windows have no titlebar to grab, so let a press anywhere
-        // on the bar start a compositor move — the GTK4 equivalent of the Qt
-        // TopBar's manual drag handling.
-        let click = GestureClick::new();
+        // Frameless windows have no titlebar to grab, so a drag anywhere on
+        // the bar asks the compositor to move it — the GTK4 equivalent of the
+        // Qt TopBar's manual drag handling. The move starts only after the
+        // pointer has travelled far enough to be a drag rather than a click:
+        // grabbing on press would steal the release from the buttons, which is
+        // why every action used to need a second click.
+        let drag = GestureDrag::new();
         let window_c = window.clone();
-        click.connect_pressed(move |gesture, _n_press, x, y| {
-            let (Some(device), Some(surface)) =
-                (gesture.current_event_device(), window_c.surface())
-            else {
-                return;
-            };
-            let Some(toplevel) = surface.downcast_ref::<gdk::Toplevel>() else {
-                return;
-            };
-            let time = gesture
-                .current_event()
-                .map(|event| event.time())
-                .unwrap_or_default();
-            toplevel.begin_move(&device, gesture.current_button() as i32, x, y, time);
+        let moved = Rc::new(Cell::new(false));
+        drag.connect_drag_begin({
+            let moved = Rc::clone(&moved);
+            move |_, _x, _y| moved.set(false)
         });
-        window.add_controller(click);
+        drag.connect_drag_update({
+            let window_c = window_c.clone();
+            let moved = Rc::clone(&moved);
+            move |gesture, offset_x, offset_y| {
+                if moved.get()
+                    || (offset_x.abs() < DRAG_THRESHOLD && offset_y.abs() < DRAG_THRESHOLD)
+                {
+                    return;
+                }
+                moved.set(true);
+
+                let (Some(device), Some(surface)) =
+                    (gesture.current_event_device(), window_c.surface())
+                else {
+                    return;
+                };
+                let Some(toplevel) = surface.downcast_ref::<gdk::Toplevel>() else {
+                    return;
+                };
+                let time = gesture
+                    .current_event()
+                    .map(|event| event.time())
+                    .unwrap_or_default();
+                // `begin_move` expects the point where the drag started.
+                let (x, y) = gesture.start_point().unwrap_or((0.0, 0.0));
+                toplevel.begin_move(&device, gesture.current_button() as i32, x, y, time);
+            }
+        });
+        drag.connect_drag_end({
+            let moved = Rc::clone(&moved);
+            move |_, _x, _y| moved.set(false)
+        });
+        window.add_controller(drag);
 
         Self {
             window,
