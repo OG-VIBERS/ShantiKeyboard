@@ -1,6 +1,8 @@
 # Input Methods — GNOME and IBus
 
-This branch supports the IBus input-method framework on GNOME.
+This branch supports the IBus input-method framework on GNOME only. Fcitx
+support is maintained on the separate `fcitx-support` branch. See
+[Project Status](../STATUS.md) for scope and known gaps.
 
 ## IBus
 

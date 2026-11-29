@@ -1,5 +1,9 @@
 # Uninstallation
 
+Shanti has two separate installations: the portable user-local source-build
+install and the GNOME IBus Flatpak. Remove only the one you use; the Flatpak's
+GNOME IBus integration is the only supported host integration.
+
 ## Portable user-local installation
 
 Remove the current-user installation:

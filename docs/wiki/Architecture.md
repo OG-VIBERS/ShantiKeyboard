@@ -26,8 +26,22 @@ The source-build installation registers an IBus user component and configures th
 
 CI builds the IBus Flatpak for x86_64 and aarch64 as downloadable artifacts; tagged alpha releases attach direct-download Flatpak bundles, with checksums and provenance attestations. Passing build/package workflows do not prove real desktop input, setup recovery, reboot persistence or cross-distribution compatibility.
 
-The IBus Flatpak is distributed as a downloadable bundle rather than through an OSTree remote, and releases are Flatpak-only — the portable archives are no longer published as release assets (older pre-releases still carry them). Flatpak bundles are listed on the [GitHub Releases](https://github.com/hasanmuammar/OpenBangla-Keyboard-Shanti/releases) page. See [Installation](Installation.md), [Development](Development.md), and the [Flatpak guide](../../tools/flatpak/README.md).
+The IBus Flatpak is published both as a signed OSTree repository (install via `shanti-ibus.flatpakref`) and as direct-download bundles, and releases are Flatpak-only — the portable archives are no longer published as release assets (older pre-releases still carry them). Bundles and install descriptors are listed on the [GitHub Releases](https://github.com/hasanmuammar/OpenBangla-Keyboard-Shanti/releases) page. See [Installation](Installation.md), [Development](Development.md), and the [Flatpak guide](../../tools/flatpak/README.md).
+
+## Rust crates and the C++ boundary
+
+`crates/` holds the Rust workspace: `shanti-config` (QSettings INI store),
+`shanti-paths` (XDG/data discovery and legacy migration), `shanti-keysyms`
+(single-sourced keysym table), `shanti-core` (engine state machine and C ABI),
+`shanti-layout` (layout JSON model and image decoding), `shanti-desktop`
+(host IBus integration file actions) and `shanti-gui` (GTK4/libadwaita app).
+
+The only remaining C++ is `src/engine/ibus/main.cpp`, a libibus shell that
+renders `shanti-core` decisions. `src/engine/riti` is the upstream engine
+submodule. The Qt frontend (`src/frontend/`) and `src/shared/` are retired.
+
+See [Project Status](../STATUS.md) for what is incomplete or dropped.
 
 ## External projects
 
-The project integrates with [IBus](https://github.com/ibus/ibus), [Qt](https://github.com/qt/qtbase), [CMake](https://github.com/Kitware/CMake), [Corrosion](https://github.com/corrosion-rs/corrosion), and [Zstandard](https://github.com/facebook/zstd). Toolbx, Distrobox, Podman and Docker are supported options for isolated source builds.
+The project integrates with [IBus](https://github.com/ibus/ibus), [GTK4/libadwaita](https://github.com/GNOME/libadwaita), [CMake](https://github.com/Kitware/CMake), [Corrosion](https://github.com/corrosion-rs/corrosion), and [Zstandard](https://github.com/facebook/zstd). Toolbx, Distrobox, Podman and Docker are supported options for isolated source builds.

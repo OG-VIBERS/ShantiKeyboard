@@ -32,10 +32,11 @@ The GNOME IBus app `org.shanti.ShantiIbus` is distributed as an architecture-spe
 - [Architecture](Architecture.md) — project components and runtime layout.
 - [Development](Development.md) — build and development workflow.
 - [Project Checklist](../PROJECT-CHECKLIST.md) — tracked project work.
+- [Project Status](../STATUS.md) — verified state, gaps and dropped features.
 
 ### Packaging and distribution
 
-- [Shanti Flatpaks](../../tools/flatpak/README.md) — both packages, build and publishing status.
+- [Shanti Flatpak](../../tools/flatpak/README.md) — the IBus package, build and publishing status.
 
 ## Development principles
 

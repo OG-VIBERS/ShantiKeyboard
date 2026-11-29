@@ -22,7 +22,7 @@ Shanti Keyboard একটি open-source, Unicode-সমর্থিত **Bangla
 ইনস্টল করার পদ্ধতি:
 
 * **GNOME ও IBus:** GitHub Releases থেকে নিজের architecture-এর `org.shanti.ShantiIbus` Flatpak ডাউনলোড করে ইনস্টল করুন। একই scope-এ Flathub remote লাগবে; runtime ইনস্টলের সময় Flatpak ডাউনলোড করবে। App চালু করে integration setup করুন, তারপর GNOME Settings → Keyboard → Input Sources থেকে **Shanti** যোগ করুন। বিস্তারিত: link:tools/flatpak/README.md[Flatpak guide]।
-* Source checkout থেকে portable installer চালাতে `bash tools/install.sh` ব্যবহার করুন।
+* Current release-গুলো Flatpak-only; portable archive আর প্রকাশ করা হয় না। Source checkout থেকে fallback হিসেবে `bash tools/build.sh` চালান।
 * Development-এর জন্য `bash tools/build.sh` চালান।
 
 Release: https://github.com/hasanmuammar/OpenBangla-Keyboard-Shanti/releases

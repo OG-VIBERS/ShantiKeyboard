@@ -60,8 +60,8 @@ For bugs or installation/integration problems introduced by this fork, use this 
 
 === Flatpak (recommended)
 
-After the first hosted repository release, install from the signed Shanti
-Flatpak repository to receive updates automatically:
+The hosted, signed Shanti Flatpak repository is published, so you can install
+from its `.flatpakref` and receive updates automatically:
 
 [source,bash]
 ----
@@ -78,24 +78,17 @@ page and install it directly:
 flatpak install --user ./shanti-ibus-x86_64.flatpak
 ----
 
-The app uses the Flathub `org.kde.Platform//5.15-25.08` runtime and offers GNOME IBus integration setup on first launch. Follow the link:tools/flatpak/README.md[Flatpak guide] to register Shanti and add it as a GNOME input source.
+The app uses the Flathub `org.gnome.Platform//51` runtime and offers GNOME IBus integration setup on first launch. Follow the link:tools/flatpak/README.md[Flatpak guide] to register Shanti and add it as a GNOME input source.
 
-=== Prebuilt installation
+=== Source-build fallback
 
-The installer downloads the configured Shanti release, verifies its checksum, and installs it for the current user. See the link:https://github.com/hasanmuammar/OpenBangla-Keyboard-Shanti/releases[GitHub Releases] page for available versions.
-
-Supported architectures:
-
-* x86_64
-* ARM64 (aarch64)
-
-This branch provides the IBus engine for GNOME.
-
-From a source checkout, install with `bash tools/install.sh`. The default release tag is in `release-tag.txt`; use `bash tools/install.sh --version TAG` to choose another release. The CMake project version is tracked separately in `version.txt`.
+Releases are Flatpak-only; there are no portable download archives for current
+releases. The portable path is maintained as a fallback for development and
+local builds when a Flatpak bundle is not available.
 
 === Build from source
 
-For development, local compilation, or release packaging, use the separate source-build script:
+For development, local compilation, or release packaging, use the source-build script:
 
 [source,bash]
 ----
@@ -111,11 +104,11 @@ bash tools/build.sh --backend ibus --package
 
 === Automated build and package testing
 
-GitHub Actions builds the IBus app and Flatpak bundle for x86_64 and aarch64. The package workflow also checks release archive integrity, paths, installation metadata, the bundled GUI and data discovery. CI does not replace testing Bengali input in a real GNOME session.
+GitHub Actions builds the IBus app and Flatpak bundle for x86_64 and aarch64 and smoke-tests each bundle (GUI startup, version and data checks). CI does not replace testing Bengali input in a real GNOME session.
 
 == Related projects and technologies
 
-This project uses or integrates with several established open-source projects. They provide the Linux input-method frameworks, Qt interface, Rust/CMake integration, compression library, and isolated build environments used by the project.
+This project uses or integrates with several established open-source projects. They provide the Linux input-method framework, GTK4/libadwaita UI, Rust/CMake integration, compression library, and isolated build environments used by the project.
 
 [cols="1,1,1,1", options="header"]
 |===
@@ -144,7 +137,7 @@ To remove the build and staging cache as well:
 bash tools/uninstall.sh --purge-cache
 ----
 
-Flatpak removal commands for both packages are in the link:tools/flatpak/README.md[Flatpak guide].
+Flatpak removal commands are in the link:tools/flatpak/README.md[Flatpak guide].
 
 == Manual Linux build
 
@@ -167,9 +160,9 @@ The build requires CMake, Ninja, a C/C++ compiler, Rust/Cargo, zstd development 
 
 == Development
 
-The project is developed on the `develop` branch.
+The project is developed on the `rust-rewrite` branch; `develop` is the release branch.
 
-For normal use, `tools/install.sh` downloads a prebuilt release. For source development and local compilation, use `tools/build.sh`.
+For normal use, install the Flatpak bundle. For source development and local compilation, use `tools/build.sh`.
 
 [source,bash]
 ----
@@ -191,7 +184,7 @@ If `XDG_CACHE_HOME` is not set:
 rm -rf "$HOME/.cache/shanti-keyboard/build"
 ----
 
-Project-specific documentation is kept under `docs/wiki/`.
+Project-specific documentation is kept under `docs/` (see `docs/README.md`); the gap register is `docs/STATUS.md`.
 
 == Project structure
 
@@ -200,16 +193,13 @@ Project-specific documentation is kept under `docs/wiki/`.
 |Path |Purpose
 
 |`tools/install.sh`
-|Prebuilt Linux installer for IBus on x86_64 or ARM64.
+|Source-build fallback installer (current releases are Flatpak-only).
 
 |`tools/build.sh`
 |Source-build and release-packaging entry point.
 
 |`tools/uninstall.sh`
 |User-local uninstaller.
-
-|`.github/workflows/package-test.yml`
-|Automated prebuilt-package build and archive validation.
 
 |`tools/portable/`
 |Backend selection, isolated build, runtime bundling and installation logic.
@@ -218,16 +208,16 @@ Project-specific documentation is kept under `docs/wiki/`.
 |GNOME IBus Flatpak manifest and the user guide.
 
 |`crates/`
-|The Rust core: settings store reader, path discovery, and the IBus engine state machine.
+|The Rust crates: settings (`shanti-config`), paths (`shanti-paths`), keysyms (`shanti-keysyms`), engine core (`shanti-core`), layout model (`shanti-layout`), desktop integration (`shanti-desktop`) and the GTK GUI (`shanti-gui`).
 
 |`src/engine/ibus/`
-|IBus backend (`ibus-engine-shanti`).
-
-|`crates/shanti-gui/`
-|GTK4/libadwaita GUI (`shanti-gui`).
+|C++ libibus shell (`ibus-engine-shanti`) that renders `shanti-core`.
 
 |`src/engine/riti/`
 |Riti input engine submodule.
+
+|`docs/`
+|Project documentation, rewrite plan, checklist and gap register.
 |===
 
 == Credits

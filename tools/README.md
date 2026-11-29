@@ -2,6 +2,10 @@
 
 The fork-specific installation workflow is under `tools/portable/`.
 
+Current releases are Flatpak-only (`shanti-ibus-<arch>.flatpak`); the portable
+installer and source-build path are a fallback for development and local
+builds, not the primary installation route.
+
 The prebuilt installer requires Python 3 for safe tar archive validation, plus GNU tar, `sha256sum`, `realpath`, `find`, `mktemp`, and either `curl` or `wget`. It does not need build tools or development packages.
 
 `tools/install.sh` is the normal user-facing installer. It detects desktop environment and CPU architecture, downloads the matching prebuilt Linux release, strictly validates the single-record SHA-256 checksum, checks archive paths and symbolic-link containment before modifying the installed program, and verifies that the staged payload includes the files required for the selected backend.
@@ -16,9 +20,9 @@ This requires a published, attested release tag and fails closed if the attestat
 
 `tools/uninstall.sh` removes the user-local installation and backend registration. User data and caches are preserved unless separately requested with `--purge-data` or `--purge-cache`; removals are constrained to explicit Shanti targets.
 
-Release archives bundle `install.sh`, `uninstall.sh`, their `portable/` helpers and `release-tag.txt` under `share/shanti-keyboard/`, so a downloaded archive can install, repair or uninstall without a source checkout. Installing relocates that directory into the user data directory (`~/.local/share/shanti-keyboard/` by default).
+Release archives bundle `install.sh`, `uninstall.sh`, their `portable/` helpers and `release-tag.txt` under `share/shanti-keyboard/`, so a downloaded archive can install, repair or uninstall without a source checkout. Installing relocates that directory into the user data directory (`~/.local/share/shanti-keyboard/` by default). Older pre-releases still carry these archives; current releases are Flatpak-only.
 
-The portable installer is the primary installation path for this fork.
+The portable source-build path is the fallback installation route for this fork.
 
 ## External build and desktop projects
 

@@ -38,9 +38,8 @@ Packages the Shanti settings GUI and the IBus engine as
 
 ### Install from the hosted repository
 
-After the first tagged release has published the repository, install Shanti
-from its `.flatpakref` so Flatpak can receive future app updates from the
-Shanti repository:
+Install Shanti from its `.flatpakref` so Flatpak can receive future app updates
+from the Shanti repository:
 
 ```sh
 flatpak install --user \
@@ -94,11 +93,10 @@ if you installed from the hosted `.flatpakref`.
 
 The app's Settings panel reports whether its registration is present and
 GNOME's IBus service is active. If an unmanaged IBus override blocks setup, the
-app shows its path and offers **Back up and continue**. Choose this only if you
-recognize the file as an old Shanti setup you want to replace; the app
-preserves it as a backup before installing the current integration. Choose
-**Cancel** if you do not recognize it. The integration manages user-level
-files; it does not modify system files.
+app shows its path and refuses to overwrite it; resolve the conflict manually
+or remove the unrelated override, then retry. The integration manages user-level
+files; it does not modify system files. A "Back up and continue" flow is not
+implemented; see [Project Status](../../docs/STATUS.md) (G3).
 
 ### Remove
 
@@ -215,9 +213,9 @@ flatpak run org.flatpak.Builder --user --install --force-clean \
   /tmp/shanti-ibus-build tools/flatpak/shanti-ibus.yml
 ```
 
-The release bundles are direct downloads, not a Flatpak remote. If installation
-says the required runtime was not found, check that Flathub is added to the
-same installation scope. Then run the explicit runtime install above, omitting
-`--user` for a system-wide install. The Flatpak bundle is the release format;
-the source-build path (`tools/build.sh`) is a fallback for development and
-local builds only.
+The release bundles are direct downloads; the signed OSTree repository is also
+published for `.flatpakref` installs. If installation says the required runtime
+was not found, check that Flathub is added to the same installation scope. Then
+run the explicit runtime install above, omitting `--user` for a system-wide
+install. The Flatpak bundle is the release format; the source-build path
+(`tools/build.sh`) is a fallback for development and local builds only.

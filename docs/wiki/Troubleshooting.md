@@ -26,7 +26,7 @@ Warnings about unrelated engines such as Anthy, libpinyin or typing-booster can 
 
 The IBus-only Flatpak app ID is `org.shanti.ShantiIbus`. This integration appears only in GNOME. Launch the app and accept its **Set up integration** prompt, or open the app's **Settings** panel and use **GNOME IBus Integration → Set up / repair**. Confirm the action; the app writes its managed host files, reloads the user systemd manager and restarts GNOME IBus. Then open GNOME Settings → Keyboard → Input Sources → **Add Input Source** and choose **Shanti**.
 
-The app's Settings panel reports whether its registration files are present and the GNOME IBus service is active. If an unmanaged IBus override blocks setup, the app shows its path and offers **Back up and continue**. Choose this only if you recognize the file as a previous Shanti setup; the app preserves it as a backup before installing the current integration. Otherwise choose **Cancel** and leave the override unchanged. The integration manages files only under the user's `~/.local/share` and `~/.config/systemd/user` directories; it does not install system-wide files. Its five-minute health check monitors registration and service status, not the idle engine process or successful text entry.
+The app's Settings panel reports whether its registration files are present and the GNOME IBus service is active. If an unmanaged IBus override blocks setup, the app shows its path and refuses to overwrite it; resolve the conflict manually or remove the unrelated override, then retry. The integration manages files only under the user's `~/.local/share` and `~/.config/systemd/user` directories; it does not install system-wide files. A "Back up and continue" flow and a periodic health check are not implemented; see [Project Status](../STATUS.md) (G3, G4).
 
 For build, permissions, publishing and cleanup details, see [the IBus Flatpak guide](../../tools/flatpak/README.md). A successful CI bundle build alone does not prove that the GNOME IBus setup or Bengali text entry works.
 
@@ -44,7 +44,7 @@ For ARM64, use `shanti-ibus-aarch64.flatpak`. If the runtime still cannot be fou
 
 ## GUI reports a missing shared library
 
-The portable installer bundles Qt and required runtime libraries under `~/.local/lib/shanti` (legacy installs: `~/.local/lib/openbangla`). Re-run `bash tools/install.sh` after changing portable runtime-bundling code, once a matching published release is available. For development builds, use `bash tools/build.sh`.
+The portable installer bundles the GTK4/libadwaita runtime and required libraries under `~/.local/lib/shanti` (legacy installs: `~/.local/lib/openbangla`). Re-run `bash tools/install.sh` after changing portable runtime-bundling code, once a matching published release is available. For development builds, use `bash tools/build.sh`.
 
 ## GUI launches but layout/data files are missing
 
