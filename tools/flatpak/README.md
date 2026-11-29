@@ -47,7 +47,7 @@ flatpak install --user \
   https://hasanmuammar.github.io/Shanti-Keyboard/shanti-ibus.flatpakref
 ```
 
-The repository serves signed app refs and points to Flathub for the KDE
+The repository serves signed app refs and points to Flathub for the GNOME
 runtime. The direct bundle installation below remains available for offline
 transfer or testing a specific release artifact.
 
@@ -64,7 +64,7 @@ if you installed from the hosted `.flatpakref`.
      https://flathub.org/repo/flathub.flatpakrepo
    ```
 
-   The app needs the separate KDE runtime `org.kde.Platform//5.15-25.08`.
+   The app needs the GNOME runtime `org.gnome.Platform//51`.
    Flatpak normally downloads it from Flathub during app installation. The
    bundle does not contain the runtime.
 
@@ -81,7 +81,7 @@ if you installed from the hosted `.flatpakref`.
    explicitly in the matching scope:
 
    ```sh
-   flatpak install --user flathub org.kde.Platform//5.15-25.08
+   flatpak install --user flathub org.gnome.Platform//51
    ```
 
 3. Launch **Shanti Keyboard (IBus)** from the app grid.

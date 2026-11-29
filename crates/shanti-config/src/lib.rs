@@ -32,6 +32,11 @@
  *  writer, so the two writers cannot diverge during the transition.
  */
 
+// The C ABI functions below take raw pointers by contract: the caller (the
+// engine shell) owns them and the header documents the lifetime. Clippy's
+// `not_unsafe_ptr_arg_deref` fires on every one of them.
+#![allow(clippy::not_unsafe_ptr_arg_deref)]
+
 use std::collections::HashMap;
 use std::ffi::{c_char, c_int, CString};
 use std::path::Path;

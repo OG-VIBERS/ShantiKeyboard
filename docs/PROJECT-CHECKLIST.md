@@ -1,6 +1,6 @@
 # Shanti Project Checklist
 
-**Status last reviewed:** 2026-11-19
+**Status last reviewed:** 2026-11-29
 **Development branch:** `rust-rewrite`
 This checklist distinguishes repository implementation, CI evidence, real-desktop validation, and publication. A green build does not imply that the input method has been functionally tested.
 
@@ -26,7 +26,7 @@ This checklist distinguishes repository implementation, CI evidence, real-deskto
 - [x] IBus-only Flatpak manifest exists at `tools/flatpak/shanti-ibus.yml`.
 - [x] GitHub Actions builds architecture-specific Flatpak bundles for x86_64 and aarch64.
 - [x] Flatpak build is included in the main CI workflow.
-- [x] App includes a GNOME-only prompt and tray-menu action for managing host IBus registration.
+- [x] App includes a GNOME-only prompt and top bar menu action for managing host IBus registration.
 - [x] Settings panel shows GNOME IBus registration status and offers setup/repair and removal actions.
 - [x] Setup writes a component descriptor, Flatpak launcher and GNOME IBus user-service drop-in.
 - [x] Setup checks for certain conflicting user drop-ins and refuses to overwrite unmanaged files.
@@ -50,6 +50,7 @@ Latest observed workflow runs for commit `f91018f0` on 2026-10-15:
 - [x] [Prebuilt package test run #139](https://github.com/hasanmuammar/OpenBangla-Keyboard-Shanti/actions/runs/38758748633) passed.
 - [ ] Historical package tests passed on the prior multi-backend branch.
 - [ ] The latest CI result for this IBus-only branch has not yet been recorded. Real Bengali input and host-integration recovery are not covered by CI.
+- [x] Local GNOME 51 SDK verification (2026-11-29): `cargo fmt --check`, `cargo test` and `cargo clippy --all-targets -- -D warnings` pass for `shanti-gui`, `shanti-layout`, `shanti-paths`, `shanti-config`, `shanti-keysyms`, `shanti-core` and `shanti-desktop` (54 tests).
 
 These statuses describe the runs observed on the review date. Check the [Actions page](https://github.com/hasanmuammar/OpenBangla-Keyboard-Shanti/actions) for newer results.
 

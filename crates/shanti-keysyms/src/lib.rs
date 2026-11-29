@@ -99,7 +99,11 @@ mod tests {
             .filter(|line| !line.is_empty() && !line.starts_with('#'))
             .map(|line| {
                 let mut cols = line.split('\t');
-                let value: u32 = cols.next().expect("keysym value column").parse().expect("numeric keysym value");
+                let value: u32 = cols
+                    .next()
+                    .expect("keysym value column")
+                    .parse()
+                    .expect("numeric keysym value");
                 let name = cols.next().expect("keysym name column");
                 let vc = cols.next().expect("riti virtual-key column");
                 assert!(cols.next().is_none(), "unexpected extra column: {line}");
@@ -111,10 +115,17 @@ mod tests {
     #[test]
     fn generated_table_matches_tsv() {
         let rows = tsv_rows();
-        assert_eq!(KEYSYMS.len(), rows.len(), "data.rs and TSV row counts differ");
+        assert_eq!(
+            KEYSYMS.len(),
+            rows.len(),
+            "data.rs and TSV row counts differ"
+        );
         for (index, (value, _name, vc)) in rows.iter().enumerate() {
             assert_eq!(KEYSYMS[index].0, *value, "row {index}: keysym value");
-            assert_eq!(KEYSYMS[index].1, *vc, "row {index} ({value}): riti key name");
+            assert_eq!(
+                KEYSYMS[index].1, *vc,
+                "row {index} ({value}): riti key name"
+            );
         }
     }
 
@@ -122,10 +133,20 @@ mod tests {
     fn table_sorted_and_values_unique() {
         let rows = tsv_rows();
         for pair in rows.windows(2) {
-            assert!(pair[0].0 < pair[1].0, "TSV rows must ascend strictly: {} {}", pair[0].0, pair[1].0);
+            assert!(
+                pair[0].0 < pair[1].0,
+                "TSV rows must ascend strictly: {} {}",
+                pair[0].0,
+                pair[1].0
+            );
         }
         for pair in KEYSYMS.windows(2) {
-            assert!(pair[0].0 < pair[1].0, "KEYSYMS must ascend strictly: {} {}", pair[0].0, pair[1].0);
+            assert!(
+                pair[0].0 < pair[1].0,
+                "KEYSYMS must ascend strictly: {} {}",
+                pair[0].0,
+                pair[1].0
+            );
         }
     }
 
@@ -142,7 +163,10 @@ mod tests {
         // The engines' hard-coded fallback lives on as VC_UNKNOWN_FALLBACK.
         assert_eq!(VC_UNKNOWN_FALLBACK, 0x0046);
         if let Some(value) = vc_value("VC_UNKNOWN") {
-            assert_eq!(value, VC_UNKNOWN_FALLBACK, "riti.h defines VC_UNKNOWN differently");
+            assert_eq!(
+                value, VC_UNKNOWN_FALLBACK,
+                "riti.h defines VC_UNKNOWN differently"
+            );
         }
         // Unmapped keysyms must land on the fallback.
         assert_eq!(lookup(u32::MAX), VC_UNKNOWN_FALLBACK);

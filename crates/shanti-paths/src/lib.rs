@@ -223,7 +223,11 @@ pub extern "C" fn shanti_paths_ensure_user_dirs() {
     ensure_user_dirs()
 }
 
+/// Free a string returned by this crate's C ABI. The pointer comes from
+/// C, so the raw-pointer dereference is the caller's contract, not an
+/// argument this Rust side can validate.
 #[no_mangle]
+#[allow(clippy::not_unsafe_ptr_arg_deref)]
 pub extern "C" fn shanti_string_free(ptr: *mut c_char) {
     if !ptr.is_null() {
         unsafe { drop(std::ffi::CString::from_raw(ptr)) }

@@ -1,7 +1,7 @@
 # Shanti Rewrite Plan — Rust core, GTK4/libadwaita GUI
 
 **Status:** In progress on `rust-rewrite`; phases land incrementally and keep the GNOME/IBus branch shippable.
-**Last reviewed:** 2026-11-19
+**Last reviewed:** 2026-11-29
 **Development branch:** `rust-rewrite`
 **Related docs:** [Project Checklist](PROJECT-CHECKLIST.md) · [Development wiki](wiki/Development.md) · `.github/workflows/` CI contracts
 
@@ -14,10 +14,10 @@
 - [x] Add the first GTK4/libadwaita application shell and preserve `--version` / `--check-data` in the separate development binary. Compiles in the GNOME SDK; desktop presentation still needs a real session check.
 - [x] Port the settings and user-data model; verify compatibility with existing Shanti and migrated legacy settings. The typed `shanti-config::Settings` model reads/writes the QSettings INI byte-format, and migration helpers are exercised by fixtures.
 - [x] Port desktop integration and setup/removal flows, preserving exact file paths and uninstall behavior. The new `shanti-desktop` crate reproduces the IBus component/launcher/systemd-drop-in contract files byte-for-byte against goldens captured from the real Qt 5.15 writer, and the install/remove flows run behind a `ServiceControl` seam; the uninstall allowlist and `tools/uninstall.sh` are untouched.
-- [ ] Port dialogs and layout viewing; compare rendered layouts and autocorrect previews.
-- [ ] Prototype the floating top bar on GNOME Wayland and X11, including multi-monitor behavior.
-- [ ] Switch the IBus Flatpak to the GTK application after package and real-session checks pass.
-- [ ] Retire the Qt frontend and remaining active C++ IBus glue; retain the IBus install contracts.
+- [x] Port dialogs and layout viewing; compare rendered layouts and autocorrect previews. The GTK shell now has the settings pages (General / Phonetic / Fixed / GNOME IBus Integration), the layout viewer with the drawn keyboard and the embedded layout image, the about dialogs, the AutoCorrect editor (previewing through `shanti_core::preview`, not a second parser) and the layout converter behind "Install a layout".
+- [ ] Prototype the floating top bar on GNOME Wayland and X11, including multi-monitor behavior. The bar exists (frameless window, compositor drag, popovers, saved visibility/`--tray` startup rule) but GTK4 exposes no client-side absolute positioning, so the stored `positions\TopBar` value is preserved rather than re-applied; the Wayland/X11 and multi-monitor matrix still needs a real session.
+- [x] Switch the IBus Flatpak to the GTK application after package and real-session checks pass. `tools/flatpak/shanti-ibus.yml` builds on `org.gnome.Platform//51`, runs the engine through CMake and installs the cargo-built GTK app as `shanti-gui`.
+- [ ] Retire the Qt frontend and remaining active C++ IBus glue; retain the IBus install contracts. The Qt frontend and `src/shared/` are gone and CMake no longer looks for Qt5; the C++ libibus shell (`src/engine/ibus/main.cpp`) is still the engine renderer and is the remaining phase-4 item.
 
 ---
 
@@ -139,7 +139,7 @@ The largest single phase (~4.9k lines). Ground rules:
 
 Port order (each row lands as its own milestone behind CI checks):
 
-The Rust GTK shell opens a basic Adwaita application window, preserves version reporting and runtime-data checks under the separate `shanti-gui-rust` name, and now loads the typed `shanti-config::Settings` model (with first-run legacy migration) to display the active store. Desktop integration and setup/removal flows are ported into `shanti-desktop` behind a `ServiceControl` seam, with contract-file bytes pinned by goldens captured from the real Qt writer. The next milestone is the settings/dialogs and layout viewer; the production Qt `shanti-gui` stays in place until the replacement covers the required controls and passes package checks. The `rust-anything` analyzer was run on 2026-11-19 but misclassified this C++ repository as C: it returned header-only candidates, 20 parse errors, and no `start_here` units. Its generated behavior-recording workflow is not applicable to these C++ units; preserve behavior with focused fixtures and end-to-end package checks as each replacement lands.
+The Rust GTK shell is now the production `shanti-gui`: it preserves version reporting and runtime-data checks (plus `--setup-system`, which `tools/portable/install.sh` calls, and the `--tray` start flag), loads the typed `shanti-config::Settings` model with first-run legacy migration, and presents the full control surface — top bar with layout selector, layout viewer, settings pages, GNOME IBus integration panel, about dialogs, AutoCorrect editor and the layout converter. Desktop integration and setup/removal flows live in `shanti-desktop` behind a `ServiceControl` seam (the GTK panel supplies a `gio::DBusProxy` systemd backend), with contract-file bytes pinned by goldens captured from the real Qt writer. The Qt frontend and `src/shared/` are deleted and the manifest no longer builds or links Qt5; the remaining C++ is the libibus shell that renders `shanti-core`. The `rust-anything` analyzer was run on 2026-11-19 but misclassified this C++ repository as C: it returned header-only candidates, 20 parse errors, and no `start_here` units. Its generated behavior-recording workflow is not applicable to these C++ units; preserve behavior with focused fixtures and end-to-end package checks as each replacement lands.
 
 | Qt piece | GTK target | Notes & risks |
 |---|---|---|
@@ -231,5 +231,9 @@ Through phase 1, upstream-merge semantics stay mostly intact except `src/shared/
 | 2026-11-19 | Pin the GTK rewrite development environment to GNOME 51 | GNOME 51 is the stable runtime line at phase-3 kickoff; keep it separate from the production KDE runtime until the GTK app passes packaging and GNOME-session checks. |
 | 2026-11-19 | Typed settings writing lives in `shanti-config`; the C ABI stays read-only until the Qt frontend retires | The GTK app writes the same QSettings INI bytes as Qt (fixture byte-comparison test); a single writer during the transition avoids format divergence. Full QSettings escaping for arbitrary string values remains deferred until the GTK app becomes the production writer. |
 | 2026-11-19 | `shanti-desktop` mirrors `QDir::homePath()` + literal `.local/share`/`.config`, not shanti-paths' XDG resolution | `FlatpakIbusIntegration` writes host paths outside the XDG config/data roots; routing them through `shanti-paths` would change the file names inside the Flatpak and break the uninstall allowlist contract. The contract-file bytes are pinned by goldens captured from the real Qt 5.15 writer in `org.kde.Sdk//5.15-25.08`. The systemd DBus backend is supplied by the GTK settings panel (next task) behind the `ServiceControl` seam. |
+| 2026-11-29 | The GTK app is the production `shanti-gui`; the Qt frontend and `src/shared/` are deleted | The replacement covers the required controls (top bar, layout viewer, settings, IBus panel, about, AutoCorrect, converter) and the GNOME 51 manifest builds and installs it under the `shanti-gui` binary name, so the compatibility contract (§6.4) holds with no Qt in the bundle. |
+| 2026-11-29 | Top bar position is persisted but not re-applied; the startup rule is `--tray` + saved visibility | GTK4 removed `gtk_window_move` and Wayland forbids client-side absolute placement, so the stored `positions\TopBar` value is preserved for the uninstall/migration contract and for a future compositor-aware placement, while `--tray` only hides the bar where a tray exists to restore it (`platform_config::should_show_tray_icon`). Multi-monitor and fractional-scaling placement stays on the real-session checklist. |
+| 2026-11-29 | `--setup-system` is a real CLI flag again and no longer runs on every launch | `tools/portable/install.sh` invokes `shanti-gui --setup-system` after registering the IBus component; the GTK shell had been calling `setup_input_sources()` unconditionally on activate, which rewrote dconf on every start. The flag now gates it, matching the retired Qt `main.cpp`. |
+| 2026-11-29 | Keyboard keycap palette follows the shell colour scheme at paint time | `keyboard.rs` reads `gtk::Settings::is_gtk_application_prefer_dark_theme()` while drawing, so the light/dark palettes mirror the retired Qt `light.qss`/`dark.qss` without a second theme parser. |
 
 *Update this log — with a commit — every time a pending row is resolved.*

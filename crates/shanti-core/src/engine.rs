@@ -90,6 +90,12 @@ pub struct ShantiCore {
     settings_store: Option<shanti_config::Config>,
 }
 
+impl Default for ShantiCore {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl ShantiCore {
     /// Create the core. Mirrors old `main()`: keep the UserFolders side
     /// effect (the user data tree and layouts directory get created by the

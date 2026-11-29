@@ -55,6 +55,21 @@ CI builds the Flatpak on x86_64 and aarch64 and smoke-tests each bundle
 (GUI startup, version and data checks). Source builds are not exercised by CI
 and are a local fallback only.
 
+The Rust crates are checked the same way the manifest does, inside the GNOME
+SDK so the GTK4/libadwaita pkg-config files resolve:
+
+```sh
+flatpak run --user org.gnome.Sdk//51 sh -c '
+  cd "$PWD" &&
+  cargo fmt --check --manifest-path crates/shanti-gui/Cargo.toml &&
+  cargo test --locked --manifest-path crates/shanti-gui/Cargo.toml &&
+  cargo clippy --locked --manifest-path crates/shanti-gui/Cargo.toml \
+    --all-targets -- -D warnings'
+```
+
+Repeat the same three commands for `crates/shanti-layout`; the remaining
+`shanti-*` crates are std-only and can be checked the same way.
+
 These are build and packaging checks. They do not replace testing on a real
 desktop. For input-method changes, test at minimum:
 - GUI startup and settings persistence.

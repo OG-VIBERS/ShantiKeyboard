@@ -37,7 +37,7 @@ Release: https://github.com/hasanmuammar/OpenBangla-Keyboard-Shanti/releases
 * বর্তমান user-এর জন্য `~/.local`-এ installation।
 * Source build-এর জন্য `tools/build.sh`।
 * Toolbx, Distrobox, Podman অথবা Docker-এর isolated source-build environment।
-* User-local installation-এর জন্য bundled Qt5 ও প্রয়োজনীয় runtime library।
+* User-local Flatpak installation-এর জন্য bundled GTK4/libadwaita runtime।
 * User-local IBus component registration।
 * User-local uninstaller ও optional cache removal।
 * **Legacy upgrade support:** rebrand-এর আগের release (openbangla-keyboard path ও `org.openbangla.Shanti.IBus`) থেকে ইনস্টল করলে প্রথম চালানোর সময় settings ও user data নতুন Shanti নামের path-এ স্বয়ংক্রিয়ভাবে migrate হয়।
@@ -51,5 +51,5 @@ Shanti Keyboard codebase Linux-এ Bangla typing-এর জন্য ব্য�
 * Unicode-compliant Bengali text input।
 * Fixed layout-এর typing automation।
 * Dictionary-based suggestion এবং autocorrection।
-* Qt-based configuration interface (`shanti-gui`)।
+* GTK4/libadwaita-ভিত্তিক configuration interface (`shanti-gui`)।
 * GNOME-এ IBus-এর মাধ্যমে Linux desktop integration।
