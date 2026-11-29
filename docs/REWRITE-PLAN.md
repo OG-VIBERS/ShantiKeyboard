@@ -3,13 +3,13 @@
 **Status:** In progress on `rust-rewrite`; phases land incrementally and keep the GNOME/IBus branch shippable.
 **Last reviewed:** 2026-11-29
 **Development branch:** `rust-rewrite`
-**Related docs:** [Project Checklist](PROJECT-CHECKLIST.md) · [Development wiki](wiki/Development.md) · `.github/workflows/` CI contracts
+**Related docs:** [Project Status](STATUS.md) · [Project Checklist](PROJECT-CHECKLIST.md) · [Development wiki](wiki/Development.md) · `.github/workflows/` CI contracts
 
 **Current development scope:** GNOME with IBus. Fcitx-specific implementation and workflows belong on `fcitx-support`; this branch builds and releases only the IBus Flatpak. The remaining Fcitx source files in this checkout are legacy carry-over and are not a target for new work here.
 
 ## Implementation checklist
 
-- [x] Add a separate Rust CLI migration shell with `--version`, `--check-data`, and required-data validation. Keep the Qt `shanti-gui` as the production launcher.
+- [x] Add a separate Rust CLI migration shell with `--version`, `--check-data`, and required-data validation. Keep the Qt `shanti-gui` as the production launcher. *(Historical: the Qt launcher has since been retired; the GTK app is now the production `shanti-gui`.)*
 - [x] Configure a separate GNOME 51 Flatpak SDK build environment at `tools/flatpak/shanti-gtk-dev.yml` and build the Rust shell there.
 - [x] Add the first GTK4/libadwaita application shell and preserve `--version` / `--check-data` in the separate development binary. Compiles in the GNOME SDK; desktop presentation still needs a real session check.
 - [x] Port the settings and user-data model; verify compatibility with existing Shanti and migrated legacy settings. The typed `shanti-config::Settings` model reads/writes the QSettings INI byte-format, and migration helpers are exercised by fixtures.
@@ -43,8 +43,8 @@ Non-negotiable invariants carried across the entire rewrite:
 | `src/engine/riti/` (git submodule) | Rust | ~5.3k lines | The real engine: phonetic algorithm, khipro parser, suggestions, keycodes, config model. Exposes a C API via cbindgen (`include/riti.h`). |
 | `src/engine/ibus/main.cpp` | C++ | current IBus shell | `ibus-engine-shanti`: libibus rendering and event glue around the Rust state machine in `crates/shanti-core`. |
 | `src/engine/fcitx/` | C++ | legacy carry-over | Out of scope for `rust-rewrite`; Fcitx work is maintained on `fcitx-support`. |
-| `src/frontend/` (main, TopBar, KeyboardWidget, SettingsDialog, About/AutoCorrect dialogs, LayoutViewer, FlatpakIbusIntegration, PlatformConfig, SingleInstance, AvroPhonetic, …) | C++/Qt5 | ~4.9k lines + 6 `.ui` files | `shanti-gui`: floating top bar, settings, layout viewer, GNOME IBus registration panel, and desktop integration. |
-| `src/shared/` (Settings, FileSystem, Log) | C++/Qt5 | ~500 lines | Legacy GUI settings/path helpers. The engines use `crates/shanti-config` and `crates/shanti-paths`; the active settings store is `$XDG_CONFIG_HOME/Shanti/Shanti.conf`. |
+| `src/frontend/` (main, TopBar, KeyboardWidget, SettingsDialog, About/AutoCorrect dialogs, LayoutViewer, FlatpakIbusIntegration, PlatformConfig, SingleInstance, AvroPhonetic, …) | C++/Qt5 | **deleted** — replaced by `crates/shanti-gui` (GTK4/libadwaita) | Retired in phase 3; kept here only as rewrite history. |
+| `src/shared/` (Settings, FileSystem, Log) | C++/Qt5 | **deleted** — replaced by `crates/shanti-config` and `crates/shanti-paths` | Retired in phase 3. |
 | `src/platform/` | Rust | small | Platform support crate, cbindgen C header (committed). |
 | `data/`, `src/engine/riti/data/` | JSON | — | Layouts (v3 transliteration format), dictionary, suffix, regex, autocorrect. **Not rewritten.** |
 
@@ -129,7 +129,7 @@ Strangler-fig order: core first, wrapper stays until the port is proven.
 
 **AC:** the Rust engine passes on-device validation in GNOME and the existing IBus packaging remains valid. Fcitx5 parity and validation are outside this branch.
 
-### Phase 3 — GNOME GUI: Qt → GTK4/libadwaita (next implementation phase)
+### Phase 3 — GNOME GUI: Qt → GTK4/libadwaita (shipped; real-session matrix remains)
 
 The largest single phase (~4.9k lines). Ground rules:
 
@@ -214,6 +214,11 @@ Through phase 1, upstream-merge semantics stay mostly intact except `src/shared/
 
 ### Build-dependency audit — 2026-10-23 (audit-only; no changes applied)
 
+> **Historical.** This audit predates the Qt5 retirement and the Fcitx split.
+> Rows that name Qt5, the Fcitx5 bundle or `BUILD_FRONTEND` are superseded by
+> the current state in [STATUS.md](STATUS.md); the IBus bundle now uses the
+> GNOME 51 runtime and has no Qt dependency.
+
 | Dependency | Delivery paths | Verdict |
 |---|---|---|
 | `libuv` 1.53.0 (manifest module) | Fcitx5 bundle | **Necessary** — fcitx5 5.1.14's accepted event-loop backends are systemd/`libuv`/none; we build with `USE_SYSTEMD=Off`. |
@@ -246,7 +251,8 @@ inherited upstream defects (see the 2026-11-29 decision-log row): they predate
 the Rust rewrite and the Flatpak, are still present in `upstream/develop`, and
 are therefore divergence work under §7 rather than phase-3 regressions. Both
 still need real-session validation (Checklist §2–§3); CI cannot prove input
-delivery.
+delivery. The Arabic→Shanti case is still reported as typing "random" Bangla;
+the remaining mapping defect is tracked as G10 in [STATUS.md](STATUS.md).
 
 **Deviation from the plan below:** the name→XKB table lives in `shanti-core`
 (`src/xkb.rs`, exposed as `shanti_core_xkb_spec_for_name`), not in

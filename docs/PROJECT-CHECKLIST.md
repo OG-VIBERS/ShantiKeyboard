@@ -16,7 +16,7 @@ This checklist distinguishes repository implementation, CI evidence, real-deskto
 
 ## 2. Source-build fallback and runtime
 
-- [ ] Publish a Shanti alpha release and test the installer against the actual release assets.
+- [x] Publish a Shanti alpha release and test the installer against the actual release assets. `shanti-alpha.1.5` is published with x86_64/aarch64 IBus bundles, checksums and attestations.
 - [ ] Test installation and removal on real x86_64 and aarch64 systems.
 - [ ] Test actual Bengali input through IBus on GNOME.
 - [ ] Test custom absolute `XDG_DATA_HOME` end-to-end for IBus on GNOME.
@@ -43,14 +43,13 @@ This checklist distinguishes repository implementation, CI evidence, real-deskto
 
 ## 4. Current CI evidence
 
-Latest observed workflow runs for commit `f91018f0` on 2026-10-15:
+Latest release: `shanti-alpha.1.5` (commit `0771e01`, 2026-11-29).
 
-- [x] [CI run #323](https://github.com/hasanmuammar/OpenBangla-Keyboard-Shanti/actions/runs/38758748698) passed.
-- [x] Flatpak bundle build succeeded on x86_64 and aarch64.
-- [x] [Prebuilt package test run #139](https://github.com/hasanmuammar/OpenBangla-Keyboard-Shanti/actions/runs/38758748633) passed.
-- [ ] Historical package tests passed on the prior multi-backend branch.
-- [ ] The latest CI result for this IBus-only branch has not yet been recorded. Real Bengali input and host-integration recovery are not covered by CI.
-- [x] Local GNOME 51 SDK verification (2026-11-29): `cargo fmt --check`, `cargo test` and `cargo clippy --all-targets -- -D warnings` pass for `shanti-gui`, `shanti-layout`, `shanti-paths`, `shanti-config`, `shanti-keysyms`, `shanti-core` and `shanti-desktop` (54 tests).
+- [x] CI builds the GNOME IBus Flatpak for x86_64 and aarch64 on every push.
+- [x] CI smoke-tests each bundle (app/runtime metadata, `--version`, `--check-data`).
+- [x] Release workflow built and published both IBus bundles with checksums and provenance attestations; the `shanti-ibus.flatpakref` endpoint is live.
+- [x] Local GNOME 51 SDK verification (2026-11-29): `cargo fmt --check`, `cargo test` and `cargo clippy --all-targets -- -D warnings` pass for the `shanti-*` crates.
+- [ ] Real Bengali input and host-integration recovery are not covered by CI.
 
 These statuses describe the runs observed on the review date. Check the [Actions page](https://github.com/hasanmuammar/OpenBangla-Keyboard-Shanti/actions) for newer results.
 
@@ -60,11 +59,11 @@ These statuses describe the runs observed on the review date. Check the [Actions
 - [x] Workflow is configured to create a prerelease and upload Flatpak bundles/checksums.
 - [x] Workflow is configured to create build-provenance attestations.
 - [x] Release workflow builds x86_64 and aarch64 IBus Flatpak bundles with checksums and provenance attestations and attaches them to the prerelease.
-- [ ] Verify a successful tagged release run and inspect both IBus Flatpak bundles, checksums and attestations.
-- [ ] Publish the first Shanti GitHub Release.
-- [ ] Publish the Flatpak through a hosted OSTree repository before describing remote/`.flatpakref` installation as available.
+- [x] Verify a successful tagged release run and inspect both IBus Flatpak bundles, checksums and attestations.
+- [x] Publish the first Shanti GitHub Release.
+- [x] Publish the Flatpak through a hosted OSTree repository before describing remote/`.flatpakref` installation as available.
 
-**Current distribution state:** GitHub Pages is configured for workflow publishing and the repository signing key is stored as an Actions secret. The signed OSTree repository and install descriptors will publish after this workflow reaches GitHub and an alpha-tag run succeeds. `release-tag.txt` contains the next release tag; `version.txt` remains the inherited CMake project version.
+**Current distribution state:** the signed OSTree repository and install descriptors are published at `https://hasanmuammar.github.io/Shanti-Keyboard/`; `shanti-alpha.1.5` is a published prerelease with both bundles, checksums and attestations. `release-tag.txt` contains the next release tag; `version.txt` remains the inherited CMake project version.
 
 ## 6. Documentation
 
@@ -72,13 +71,14 @@ These statuses describe the runs observed on the review date. Check the [Actions
 - [x] Installation, development, architecture, input-method, troubleshooting and uninstallation guides exist.
 - [x] Flatpak guide documents the new in-app GNOME IBus setup and current publishing limitation.
 - [x] Documentation distinguishes CI/build evidence from functional desktop verification.
+- [x] A single gap register exists at [`STATUS.md`](STATUS.md).
 - [ ] Re-review documentation whenever the host integration implementation or its permissions change.
 
 ## 7. Release readiness definition
 
 Do not describe Shanti as generally released until:
-- [ ] A tagged release run passes and publishes x86_64 and aarch64 IBus Flatpak bundles, checksums and provenance.
+- [x] A tagged release run passes and publishes x86_64 and aarch64 IBus Flatpak bundles, checksums and provenance.
 - [ ] GUI startup and actual Bengali input are verified through IBus on GNOME.
 - [ ] Uninstallation preserves unrelated files and handles the intended data/cache choices.
 - [ ] Flatpak GNOME registration is tested for conflicts, recovery, session persistence and removal.
-- [ ] User-facing installation instructions match the actual published artifacts and supported environments.
+- [x] User-facing installation instructions match the actual published artifacts and supported environments.

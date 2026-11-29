@@ -8,7 +8,8 @@ Current work targets the GNOME IBus Flatpak and its bundled desktop integration.
 
 ## Development branch
 
-Use `rust-rewrite` for the current IBus rewrite work.
+Use `rust-rewrite` for current IBus rewrite work. `develop` is the release
+branch; Fcitx-specific work belongs on `fcitx-support`.
 
 ## Testing
 
@@ -31,7 +32,10 @@ For Flatpak packaging, build `tools/flatpak/shanti-ibus.yml` and test its host i
 
 ## Documentation
 
-Fork-specific documentation belongs in `docs/wiki/`. Keep installation and integration instructions specific to this branch's IBus bundle.
+Fork-specific documentation belongs in `docs/` (see `docs/README.md`). Keep
+installation and integration instructions specific to this branch's IBus
+bundle. Record new gaps or dropped features in `docs/STATUS.md` rather than
+restating them in each page.
 
 ## Commit messages
 

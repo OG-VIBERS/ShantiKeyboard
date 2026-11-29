@@ -67,8 +67,11 @@ flatpak run --user org.gnome.Sdk//51 sh -c '
     --all-targets -- -D warnings'
 ```
 
-Repeat the same three commands for `crates/shanti-layout`; the remaining
-`shanti-*` crates are std-only and can be checked the same way.
+Repeat the same three commands for each crate that needs the SDK
+(`crates/shanti-layout`, `crates/shanti-core`, `crates/shanti-desktop`). The
+remaining crates (`shanti-config`, `shanti-paths`, `shanti-keysyms`) are
+std-only and can be checked the same way. The Flatpak manifest runs the
+`shanti-gui` and `shanti-layout` checks during the build.
 
 These are build and packaging checks. They do not replace testing on a real
 desktop. For input-method changes, test at minimum:
@@ -84,6 +87,7 @@ For Flatpak work, follow [the IBus Flatpak guide](../../tools/flatpak/README.md)
 
 The release workflow is configured for tags matching `shanti-alpha.*`. It
 builds signed-update-ready IBus Flatpak bundles for x86_64 and aarch64,
-generates checksums and provenance attestations, then attaches the bundles
-and install descriptors to a GitHub prerelease. The first tagged run still
-needs to complete before remote installation is available.
+generates checksums and provenance attestations, publishes the signed OSTree
+repository, then attaches the bundles and install descriptors to a GitHub
+prerelease. The hosted repository is live; see the
+[Flatpak guide](../../tools/flatpak/README.md).
