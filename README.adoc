@@ -266,7 +266,15 @@ Project-specific documentation is kept under `docs/` (see `docs/README.md`); the
 
 == Credits
 
-Shanti Keyboard retains the original OpenBangla Keyboard code and attribution, including the work of the original OpenBangla and Avro-related contributors. This repository is a Linux-focused fork that adds Flatpak packaging, GNOME IBus integration, the Rust rewrite and the Shanti rebrand.
+Shanti Keyboard is a fork of OpenBangla Keyboard. What is actually retained
+from upstream is the `riti` input engine (`src/engine/riti/`) and the bundled
+language data (`data/`, `src/engine/riti/data/`: layouts, dictionary, suffix,
+regex, autocorrect); both remain under their original licenses. Everything else
+— settings, path discovery, the engine state machine, the layout model, desktop
+integration and the GUI — is Rust code written for this fork, not a modification
+of the Qt5 frontend. Attribution for the retained engine and data goes to the
+OpenBangla Keyboard and `riti` contributors; the Avro Phonetic algorithm comes
+from the `okkhor` crate that `riti` uses.
 
 == License
 
