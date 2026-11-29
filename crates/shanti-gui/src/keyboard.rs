@@ -16,16 +16,53 @@ pub enum Mode {
     AltGr,
 }
 
-/// Palette from the retired Qt `KeyboardWidget` defaults, so the GTK viewer
-/// keeps the same look on both light and dark shells.
-const BEZEL: (f64, f64, f64) = rgb(0x3a3f47);
-const KEYCAP: (f64, f64, f64) = rgb(0xf5f6f7);
-const KEY_BORDER: (f64, f64, f64) = rgb(0xc9ccd1);
-const ASCII_TEXT: (f64, f64, f64) = rgb(0x7c828c);
-const BANGLA_TEXT: (f64, f64, f64) = rgb(0x1b3a8f);
-const MODIFIER_TEXT: (f64, f64, f64) = rgb(0x5a6069);
-const ALTGR_HIGHLIGHT: (f64, f64, f64) = rgb(0x16a394);
-const ALTGR_HIGHLIGHT_TEXT: (f64, f64, f64) = rgb(0xffffff);
+/// Colour palette for one shell appearance. The light values are the retired
+/// Qt `KeyboardWidget` defaults; the dark values mirror its `dark.qss`.
+struct Palette {
+    bezel: (f64, f64, f64),
+    keycap: (f64, f64, f64),
+    key_border: (f64, f64, f64),
+    ascii_text: (f64, f64, f64),
+    bangla_text: (f64, f64, f64),
+    modifier_text: (f64, f64, f64),
+    altgr_highlight: (f64, f64, f64),
+    altgr_highlight_text: (f64, f64, f64),
+}
+
+const LIGHT_PALETTE: Palette = Palette {
+    bezel: rgb(0x3a3f47),
+    keycap: rgb(0xf5f6f7),
+    key_border: rgb(0xc9ccd1),
+    ascii_text: rgb(0x7c828c),
+    bangla_text: rgb(0x1b3a8f),
+    modifier_text: rgb(0x5a6069),
+    altgr_highlight: rgb(0x16a394),
+    altgr_highlight_text: rgb(0xffffff),
+};
+
+const DARK_PALETTE: Palette = Palette {
+    bezel: rgb(0x1e2024),
+    keycap: rgb(0x383b40),
+    key_border: rgb(0x73777c),
+    ascii_text: rgb(0x999ca1),
+    bangla_text: rgb(0x8cb3e6),
+    modifier_text: rgb(0xb3b6ba),
+    altgr_highlight: rgb(0x16a394),
+    altgr_highlight_text: rgb(0xffffff),
+};
+
+/// The shell appearance (`org.gnome.desktop.interface color-scheme`) that the
+/// keycap palette follows. Read at paint time so a theme change repaints.
+fn palette() -> Palette {
+    let dark = gtk::Settings::default()
+        .map(|settings| settings.is_gtk_application_prefer_dark_theme())
+        .unwrap_or(false);
+    if dark {
+        DARK_PALETTE
+    } else {
+        LIGHT_PALETTE
+    }
+}
 
 const fn rgb(hex: u32) -> (f64, f64, f64) {
     (
@@ -304,8 +341,10 @@ fn draw_keyboard(
         return;
     }
 
+    let palette = palette();
+
     // Bezel fills the whole widget with rounded corners.
-    cr.set_source_rgb(BEZEL.0, BEZEL.1, BEZEL.2);
+    cr.set_source_rgb(palette.bezel.0, palette.bezel.1, palette.bezel.2);
     rounded_rect(cr, 0.0, 0.0, width, height, 14.0);
     cr.fill().ok();
 
@@ -348,6 +387,7 @@ fn draw_keyboard(
             x += cell_w;
             draw_cap(
                 area, cr, key, state, keymap, cap, unit, ascii_px, bangla_px, mod_px, text_pad,
+                &palette,
             );
         }
     }
@@ -366,17 +406,26 @@ fn draw_cap(
     bangla_px: f64,
     mod_px: f64,
     text_pad: f64,
+    palette: &Palette,
 ) {
     let (cap_x, cap_y, cap_w, cap_h) = cap;
     let highlight = state.mode == Mode::AltGr && is_altgr_trigger(key.label.as_deref());
     let radius = (unit * 0.12).max(3.0);
 
-    let fill = if highlight { ALTGR_HIGHLIGHT } else { KEYCAP };
+    let fill = if highlight {
+        palette.altgr_highlight
+    } else {
+        palette.keycap
+    };
     cr.set_source_rgb(fill.0, fill.1, fill.2);
     rounded_rect(cr, cap_x, cap_y, cap_w, cap_h, radius);
     cr.fill().ok();
 
-    cr.set_source_rgb(KEY_BORDER.0, KEY_BORDER.1, KEY_BORDER.2);
+    cr.set_source_rgb(
+        palette.key_border.0,
+        palette.key_border.1,
+        palette.key_border.2,
+    );
     cr.set_line_width(1.0);
     rounded_rect(cr, cap_x, cap_y, cap_w, cap_h, radius);
     cr.stroke().ok();
@@ -392,9 +441,9 @@ fn draw_cap(
     if is_modifier {
         if let Some(label) = &key.label {
             let color = if highlight {
-                ALTGR_HIGHLIGHT_TEXT
+                palette.altgr_highlight_text
             } else {
-                MODIFIER_TEXT
+                palette.modifier_text
             };
             draw_text(
                 area,
@@ -438,7 +487,7 @@ fn draw_cap(
             top_left,
             HAlign::Left,
             VAlign::Top,
-            ASCII_TEXT,
+            palette.ascii_text,
             None,
         );
     }
@@ -451,7 +500,7 @@ fn draw_cap(
             bottom_left,
             HAlign::Left,
             VAlign::Bottom,
-            ASCII_TEXT,
+            palette.ascii_text,
             None,
         );
     }
@@ -474,7 +523,7 @@ fn draw_cap(
             glyph_band,
             HAlign::Right,
             VAlign::Top,
-            BANGLA_TEXT,
+            palette.bangla_text,
             Some("Kalpurush"),
         );
         draw_text(
@@ -485,7 +534,7 @@ fn draw_cap(
             glyph_band,
             HAlign::Right,
             VAlign::Bottom,
-            BANGLA_TEXT,
+            palette.bangla_text,
             Some("Kalpurush"),
         );
     } else if show_top {
@@ -497,7 +546,7 @@ fn draw_cap(
             right_band,
             HAlign::Right,
             VAlign::Center,
-            BANGLA_TEXT,
+            palette.bangla_text,
             Some("Kalpurush"),
         );
     } else if show_bottom {
@@ -509,7 +558,7 @@ fn draw_cap(
             glyph_band,
             HAlign::Right,
             VAlign::Bottom,
-            BANGLA_TEXT,
+            palette.bangla_text,
             Some("Kalpurush"),
         );
     }

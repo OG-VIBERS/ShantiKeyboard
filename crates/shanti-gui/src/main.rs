@@ -33,7 +33,7 @@ const REQUIRED_FILES: &[&str] = &[
 ];
 
 fn print_help() {
-    println!("Shanti Keyboard\n\nUsage: shanti-gui-rust [OPTIONS]\n\nOptions:\n      --version     Print version information\n      --check-data  Check installed layout and dictionary data\n  -h, --help        Print this help");
+    println!("Shanti Keyboard\n\nUsage: shanti-gui [OPTIONS]\n\nOptions:\n      --version      Print version information\n      --check-data   Check installed layout and dictionary data\n      --setup-system Register the Shanti input source with the desktop\n      --tray         Start with the top bar hidden (legacy tray start)\n  -h, --help         Print this help");
 }
 
 /// Human-readable snapshot of the typed store, kept pure so it can be tested headless.
@@ -53,6 +53,19 @@ fn settings_summary(settings: &Settings) -> String {
         settings.top_bar_position.0,
         settings.top_bar_position.1,
     )
+}
+
+/// Startup rule for the floating top bar, kept pure so it is testable.
+///
+/// `--tray` asks for a tray-only start, but this port has no StatusNotifier
+/// item yet, so honour it only where a tray exists to bring the bar back
+/// (see `platform_config::should_show_tray_icon`). Otherwise the bar shows,
+/// matching the Qt `main.cpp` rule of falling back to the saved visibility.
+fn should_show_top_bar(start_in_tray: bool, stored_visibility: bool, tray_available: bool) -> bool {
+    if start_in_tray && tray_available {
+        return false;
+    }
+    stored_visibility
 }
 
 fn check_data(root: &Path) -> Result<(), Vec<PathBuf>> {
@@ -185,10 +198,14 @@ fn run() -> ExitCode {
     let mut args = std::env::args().skip(1);
     let mut check_data_requested = false;
     let mut show_version = false;
+    let mut setup_system_requested = false;
+    let mut start_in_tray = false;
     for arg in args.by_ref() {
         match arg.as_str() {
             "--version" | "-v" => show_version = true,
             "--check-data" => check_data_requested = true,
+            "--setup-system" => setup_system_requested = true,
+            "--tray" => start_in_tray = true,
             "--help" | "-h" => {
                 print_help();
                 return ExitCode::SUCCESS;
@@ -224,13 +241,19 @@ fn run() -> ExitCode {
         };
     }
 
+    // `tools/portable/install.sh` calls this after registering the IBus
+    // component; it must not open a window.
+    if setup_system_requested {
+        platform_config::setup_input_sources();
+        return ExitCode::SUCCESS;
+    }
+
     let application = Application::builder()
         .application_id("org.shanti.ShantiIbus")
         .build();
-    application.connect_activate(|application| {
+    application.connect_activate(move |application| {
         shanti_paths::ensure_migration();
         shanti_paths::ensure_user_dirs();
-        platform_config::setup_input_sources();
         let settings = Settings::load().unwrap_or_default();
         let application = application.clone();
 
@@ -381,6 +404,11 @@ fn run() -> ExitCode {
                 hide_btn.connect_clicked(move |_| {
                     popover_c.popdown();
                     win_c.set_visible(false);
+                    // Persist the hidden state like the Qt `closeEvent` did, so
+                    // the next launch starts in the tray instead of the bar.
+                    let mut s = Settings::load().unwrap_or_default();
+                    s.top_bar_visibility = false;
+                    let _ = s.save();
                 });
                 menu_box.append(&hide_btn);
             }
@@ -412,7 +440,19 @@ fn run() -> ExitCode {
             popover.popup();
         });
 
-        top_bar.present();
+        // Honour `--tray` and the stored visibility, matching the Qt
+        // `main.cpp` startup rule (`--tray` wins, else the saved flag).
+        if should_show_top_bar(
+            start_in_tray,
+            settings.top_bar_visibility,
+            platform_config::should_show_tray_icon(),
+        ) {
+            top_bar.present();
+        } else {
+            // Still register the bar so the buttons keep working once the
+            // user shows it again from the (future) tray action.
+            top_bar.window.set_visible(false);
+        }
     });
     application.run().into()
 }
@@ -436,6 +476,17 @@ mod tests {
             settings_summary(&settings),
             "Layout: Probhat (probhat)\nANSI encoding: on\nTray info count: 5\nTop bar: hidden at (10, 20)"
         );
+    }
+
+    #[test]
+    fn top_bar_startup_rule_matches_the_qt_behaviour() {
+        // Saved flag decides when no tray start was requested.
+        assert!(should_show_top_bar(false, true, false));
+        assert!(!should_show_top_bar(false, false, false));
+        // `--tray` only hides the bar where a tray can restore it.
+        assert!(!should_show_top_bar(true, true, true));
+        assert!(should_show_top_bar(true, true, false));
+        assert!(!should_show_top_bar(true, false, false));
     }
 
     #[test]

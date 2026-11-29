@@ -1,9 +1,8 @@
 //! Layout converter port.
 //!
-//! The dialog entry point is not wired into the GTK shell yet (the retired Qt
-//! `LayoutConverter` was reached from the layout viewer's toolbar). Keep the
-//! port compiled and tested until that action lands.
-#![allow(dead_code)]
+//! Reached from the top bar's layout popover ("Install a layout"): v1/v2 JSON
+//! and Avro Keyboard 5 XML files are converted and copied into the user
+//! layouts directory, matching the retired Qt `LayoutConverter`.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
