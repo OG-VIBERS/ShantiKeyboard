@@ -1,36 +1,43 @@
 # Uninstallation
 
-Shanti has two separate installations: the portable user-local source-build
-install and the GNOME IBus Flatpak. Remove only the one you use; the Flatpak's
-GNOME IBus integration is the only supported host integration.
+Shanti is distributed only as the GNOME IBus Flatpak
+(`org.shanti.ShantiIbus`). Remove the app-managed host integration first, then
+uninstall the Flatpak.
 
-## Portable user-local installation
+## Remove the GNOME IBus integration
 
-Remove the current-user installation:
+In the app's **Settings** panel, open **GNOME IBus Integration** and choose
+**Remove integration**. Confirm the action. This removes the app-managed
+component descriptor, launcher and GNOME IBus service drop-in, then reloads
+systemd and restarts GNOME IBus. Remove the **Shanti** entry from GNOME
+Settings → Keyboard → Input Sources if it remains in the saved list.
 
-```bash
-bash tools/uninstall.sh
-```
-
-The uninstaller removes Shanti's installed binaries, bundled runtime, desktop entry, icons, metadata, IBus registration and fork-specific environment configuration. It cleans the current Shanti names and the legacy pre-rebrand names (`openbangla-gui`, `ibus-engine-openbangla`, `openbangla-keyboard`, `org.freedesktop.IBus.OpenBangla` registration). It does not remove the source checkout or system-wide IBus, GTK, compilers or other shared packages.
-
-**User data is preserved by default.** The ordinary uninstall does not purge personal settings/layout data or the cache. Review the script's prompts and options before requesting deletion:
+## Uninstall the Flatpak
 
 ```bash
-bash tools/uninstall.sh --purge-data
-bash tools/uninstall.sh --purge-cache
+flatpak uninstall --user org.shanti.ShantiIbus
 ```
 
-Use the purge options only when you intend to remove the corresponding user data or build/staging cache. The script asks for confirmation for destructive purge operations. Do not assume that uninstalling the application also deletes every user preference.
+Flatpak app data is removed with the app unless your software manager offers to
+keep it. To remove the app data explicitly:
 
-## IBus-only Flatpak
+```bash
+flatpak uninstall --user --delete-data org.shanti.ShantiIbus
+```
 
-The Flatpak's GNOME IBus integration is separate from the portable installer. In the app's **Settings** panel, open **GNOME IBus Integration** and choose **Remove integration**. Confirm the action. This removes the app-managed component descriptor, launcher and GNOME IBus service drop-in, then reloads systemd and restarts GNOME IBus. Remove the **Shanti** entry from GNOME Settings → Keyboard → Input Sources if it remains in the saved list. Then uninstall the Flatpak separately using your software manager or `flatpak uninstall --user org.shanti.ShantiIbus`.
+## Manual cleanup if the GUI is unavailable
 
-If the GUI is no longer available, inspect these paths before manually removing anything:
+Inspect these paths before removing anything:
 
 - `~/.local/share/ibus/component/shanti-flatpak.xml` (current) or `-openbangla.xml` (pre-rebrand)
 - `~/.local/share/shanti-ibus/ibus-flatpak-host-wrapper.sh`
 - `~/.config/systemd/user/org.freedesktop.IBus.session.GNOME.service.d/90-shanti-flatpak-ibus.conf`
 
-Only remove files that were created by this Shanti integration. Do not delete an unrelated user service override. After manual cleanup, reload the user systemd manager and restart the GNOME IBus service. Flatpak app data and the portable installation are separate; removing one does not automatically remove the other.
+Only remove files that were created by this Shanti integration. Do not delete
+an unrelated user service override. After manual cleanup, reload the user
+systemd manager and restart the GNOME IBus service.
+
+Older pre-rebrand user-local installs may still have files under
+`~/.local/bin`, `~/.local/libexec`, `~/.local/lib/shanti` and
+`~/.local/share/ibus/component/shanti.xml`. Those predate the Flatpak-only
+cleanup and must be removed manually; no uninstaller is shipped.

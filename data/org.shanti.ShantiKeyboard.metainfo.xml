@@ -10,7 +10,7 @@
             It provides Avro Phonetic, Probhat, Munir Optima, National (Jatiya), and other layouts together with typing automation tools.
         </p>
         <p>
-            This experimental fork focuses on a portable, user-local Linux build and installation workflow.
+            This experimental fork focuses on a Flatpak, user-local Linux build and installation workflow.
         </p>
     </description>
     <project_license>GPL-3.0+</project_license>

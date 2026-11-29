@@ -48,7 +48,7 @@ modules:
       - install -Dm755 /run/build/shanti-keyboard/cargo-target/release/ibus-engine-shanti /app/libexec/ibus-engine-shanti
       # IBus component metadata (the Flatpak cannot write the host's
       # /usr/share/ibus/component, so the engine also re-registers itself at
-      # runtime; this file covers the static source-build path).
+      # runtime; this file covers the static component path).
       - install -d /app/share/ibus/component
       - sed -e 's#@LIBEXECDIR@#/app/libexec#g' -e "s#@PROJECT_VERSION@#$(cat version.txt)#g" -e 's#@PROJECT_DATADIR@#/app/share#g' data/shanti.xml.in > /app/share/ibus/component/shanti.xml
       # Lint and test the GTK GUI before installing it as the production launcher.

@@ -13,10 +13,10 @@ The GNOME IBus app `org.shanti.ShantiIbus` is distributed as an architecture-spe
 ## Project priorities
 
 1. **Installation and removal:** predictable user-local setup and clean uninstallation, without unnecessary changes to the base operating system.
-2. **Integrity:** validate package archives and downloads; verify provenance where available.
+2. **Integrity:** validate Flatpak bundles and downloads; verify provenance where available.
 3. **Input-method integration:** keep Bengali typing working through the relevant host input-method framework.
 4. **Maintainability:** reproducible build and packaging steps, automated checks, and actionable troubleshooting documentation.
-5. **Distribution choices:** Flatpak bundles (`shanti-ibus-<arch>.flatpak`) are the release format; the source-build path (`tools/build.sh`) is a fallback for development and local builds only.
+5. **Distribution choices:** Flatpak bundles (`shanti-ibus-<arch>.flatpak`) are the only release format; `tools/build.sh` is the Flatpak build wrapper.
 
 ## Documentation
 

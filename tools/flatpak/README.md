@@ -217,5 +217,5 @@ The release bundles are direct downloads; the signed OSTree repository is also
 published for `.flatpakref` installs. If installation says the required runtime
 was not found, check that Flathub is added to the same installation scope. Then
 run the explicit runtime install above, omitting `--user` for a system-wide
-install. The Flatpak bundle is the release format; the source-build path
-(`tools/build.sh`) is a fallback for development and local builds only.
+install. The Flatpak bundle is the release format; `tools/build.sh` is the
+developer wrapper for local Flatpak builds.

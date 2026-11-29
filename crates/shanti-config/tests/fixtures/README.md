@@ -8,7 +8,7 @@ the parser reads it with Qt parity.
 
 ## Regenerating
 
-From any machine with Qt5 dev packages (e.g. `tools/build.sh`'s toolbox):
+From a machine with Qt5 dev packages and a C++ compiler:
 `qmake`-less environments need only `qtbase` dev + a C++ compiler.
 
 ```bash

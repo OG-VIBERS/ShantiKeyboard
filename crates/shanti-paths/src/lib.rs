@@ -10,7 +10,7 @@
  *   - user data tree:  $XDG_DATA_HOME/shanti-keyboard
  *     (QStandardPaths::GenericDataLocation path used by the GUI and engines)
  *   - bundled data:    "<exe_dir>/../share/shanti-keyboard" when present
- *     (used for the portable/DESTDIR install layouts)
+ *     (used for the user-local/DESTDIR install layouts)
  *
  *  Legacy layouts from before the rebrand (openbangla-keyboard / OpenBangla)
  *  are discovered by ensure_migration() and copied to the new locations on
@@ -70,7 +70,7 @@ pub fn legacy_user_data_dir() -> PathBuf {
     data_home().join("openbangla-keyboard")
 }
 
-/// "<exe_dir>/../share/shanti-keyboard" used by portable/DESTDIR installs.
+/// "<exe_dir>/../share/shanti-keyboard" used by user-local/DESTDIR installs.
 /// Resolution mirrors linuxDataDirectory() in FileSystem.cpp.
 pub fn bundled_data_dir() -> Option<PathBuf> {
     let exe = std::fs::read_link("/proc/self/exe").ok()?;

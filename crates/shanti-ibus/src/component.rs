@@ -7,9 +7,9 @@ use shanti_core::xkb_spec_for_name;
 
 use crate::ffi;
 
-/// The version written into the component descriptor. Flatpak/portable builds
-/// export `SHANTI_VERSION` from `version.txt`; a plain `cargo run` falls back
-/// to the crate version.
+/// The version written into the component descriptor. Flatpak builds export
+/// `SHANTI_VERSION` from `version.txt`; a plain `cargo run` falls back to the
+/// crate version.
 pub fn version() -> String {
     std::env::var("SHANTI_VERSION").unwrap_or_else(|_| env!("CARGO_PKG_VERSION").to_string())
 }

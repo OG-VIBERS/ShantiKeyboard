@@ -20,7 +20,7 @@ rewritten for its own sake: the table below is the contract.
 | Layout JSON, dictionary, suffix, regex, autocorrect, font | **Retained** | `data/`, `src/engine/riti/data/` |
 | IBus component/engine names, `--ibus` mode, `ibus-engine-shanti` | **Retained contract** | `data/shanti.xml.in`, `crates/shanti-ibus/` |
 | QSettings INI store format, `--version` / `--check-data` | **Retained format**, rebranded path | `crates/shanti-config`, `crates/shanti-paths` |
-| User-local install model and uninstall allowlist | **Retained** | `tools/uninstall.sh` |
+| User-local data migration | **Retained** | `crates/shanti-paths` |
 | `src/shared/Settings.cpp`, `FileSystem.cpp` | **Rewritten in Rust** | `shanti-config`, `shanti-paths` |
 | Per-engine `keycode.h` tables | **Rewritten**, single-sourced | `shanti-keysyms` |
 | Engine state machine inside `main.cpp` | **Rewritten in Rust** | `shanti-core` |
@@ -32,9 +32,10 @@ rewritten for its own sake: the table below is the contract.
 | KDE/Qt5 Flatpak manifest | **Replaced** by the GNOME 51 manifest | `tools/flatpak/shanti-ibus.yml` |
 
 **Flatpak focus.** The GNOME IBus Flatpak (`org.shanti.ShantiIbus` on
-`org.gnome.Platform//51`) is the only supported distribution. Source builds
-via `tools/build.sh` are a development fallback. Releases are Flatpak-only;
-there are no portable archives for current releases.
+`org.gnome.Platform//51`) is the only supported distribution and the only
+supported build/install path. `tools/build.sh` wraps `flatpak-builder`; the
+portable source-build, prebuilt-archive installer and user-local uninstaller are
+deleted. Releases are Flatpak-only.
 
 ## 1. Verified state
 
@@ -43,9 +44,9 @@ there are no portable archives for current releases.
 | Runtime | GNOME 51 (`org.gnome.Platform//51`), not KDE/Qt | `tools/flatpak/shanti-ibus.yml:2-3` |
 | GUI | GTK4/libadwaita `shanti-gui` is the production launcher | `crates/shanti-gui/` |
 | Qt | `src/frontend/` and `src/shared/` deleted; no Qt dependency | `CHANGELOG.md:11` |
-| Engine | Rust libibus shell renders `shanti-core` | `crates/shanti-ibus/src/main.cpp` |
+| Engine | Rust libibus shell renders `shanti-core` | `crates/shanti-ibus/src/main.rs` |
 | Crates | `shanti-config`, `shanti-paths`, `shanti-keysyms`, `shanti-core`, `shanti-layout`, `shanti-desktop`, `shanti-gui`, `shanti-ibus` | `crates/*/Cargo.toml` |
-| Distribution | Flatpak-only releases; portable archives retired | `CHANGELOG.md:15`, `tools/install.sh:21-25` |
+| Distribution | Flatpak-only build/install; portable path deleted | `tools/build.sh`, `CHANGELOG.md` |
 | Release | `shanti-alpha.1.5` published; `.flatpakref` live | `release-tag.txt`, `.github/release-notes.md` |
 | Fcitx | Out of branch scope; no Fcitx sources remain on `develop` | `docs/REWRITE-PLAN.md:8` |
 | Settings | `$XDG_CONFIG_HOME/Shanti/Shanti.conf`, QSettings INI | `crates/shanti-paths/src/lib.rs:99-107` |
@@ -62,9 +63,8 @@ there are no portable archives for current releases.
 | G3 | "Back up and continue" conflict flow is documented but not implemented; `backup_path*` helpers exist unused. | `crates/shanti-gui/src/settings_dialog.rs:465-471`; `crates/shanti-desktop/src/lib.rs:278-294` |
 | G4 | "Five-minute health check" is documented but absent. | `docs/wiki/Troubleshooting.md` (Flatpak section) |
 | G5 | `shanti-layout::xkb_spec_for_name` duplicates `shanti-core::xkb_spec_for_name` and is unused (dead code). | `crates/shanti-layout/src/lib.rs:231`; `crates/shanti-core/src/xkb.rs:17` |
-| G8 | `tools/install.sh` downloads portable archives that are no longer published; current releases are Flatpak-only. | `tools/install.sh:21-25`; `CHANGELOG.md:15` |
 | G9 | `tests/flatpak/` is empty; the `package-test.yml` workflow no longer exists. | `tests/flatpak/`, `.github/workflows/` |
-| G10 | Arabic→Shanti still types "random" Bangla; keyval normalization and the XKB advert exist, but the mapping is wrong. | `crates/shanti-ibus/src/keymap.rs`, `crates/shanti-ibus/src/component.rs` |
+| G10 | Arabic→Shanti still needs real-session verification; Unicode keyval normalization was added, but the mapping is not yet confirmed on GNOME. | `crates/shanti-ibus/src/keymap.rs`, `crates/shanti-ibus/src/component.rs` |
 | G12 | Docs previously promised G1/G3/G4 behaviour that the code does not have. | §4 |
 
 ### Resolved since the previous audit
@@ -73,6 +73,7 @@ there are no portable archives for current releases.
 |---|---|---|
 | G6 | `shanti-config` C ABI removed; the typed `Settings` model is the only API. | `crates/shanti-config/src/lib.rs` |
 | G7 | C++ libibus shell replaced by the Rust `shanti-ibus` crate. | `crates/shanti-ibus/` |
+| G8 | Portable source/install path removed; `tools/build.sh` is Flatpak-only and `tools/install.sh` is deleted. | `tools/build.sh` |
 | G11 | `src/engine/fcitx/` residue deleted. | `develop` tree |
 
 ## 3. Dropped / unsupported
@@ -90,9 +91,10 @@ there are no portable archives for current releases.
 | D9 | CMake/Corrosion build system | Cargo |
 | D10 | `Qt5::Network` / `Qt5::Svg` link deps | Dropped |
 | D11 | `package-test.yml` workflow | `ci.yml` + `release.yml` |
-| D12 | Prebuilt portable installer path | Source-build fallback (G8) |
+| D12 | Prebuilt portable installer path | Deleted; Flatpak bundles only |
 | D13 | C ABI layer (`include/*.h`, `#[no_mangle]`, `staticlib`) | Rust crates consumed directly |
 | D14 | `src/platform/` dead C ABI crate | Deleted |
+| D15 | `tools/install.sh`, `tools/uninstall.sh`, `tools/portable/` | Deleted; Flatpak install/uninstall only |
 
 ## 4. Documentation-vs-code mismatches
 

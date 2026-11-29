@@ -29,5 +29,5 @@ crates/shanti-keysyms/generator/keysyms_extract.py --diff
 cargo test  # in this crate; asserts TSV ↔ data.rs ↔ riti.h consistency
 ```
 
-Then rebuild the IBus engine (`bash tools/build.sh --backend ibus --package`)
-and re-verify typing behaviour before committing.
+Then rebuild the IBus Flatpak (`bash tools/build.sh --package`) and re-verify
+typing behaviour before committing.

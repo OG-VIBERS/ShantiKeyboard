@@ -20,31 +20,29 @@ Shanti Keyboard হলো [OpenBangla Keyboard](https://github.com/OpenBangla/Op
 ইনস্টল করার পদ্ধতি:
 
 * **GNOME ও IBus:** GitHub Releases থেকে নিজের architecture-এর `org.shanti.ShantiIbus` Flatpak ডাউনলোড করে ইনস্টল করুন। একই scope-এ Flathub remote লাগবে; runtime ইনস্টলের সময় Flatpak ডাউনলোড করবে। App চালু করে integration setup করুন, তারপর GNOME Settings → Keyboard → Input Sources থেকে **Shanti** যোগ করুন। বিস্তারিত: link:tools/flatpak/README.md[Flatpak guide]।
-* Current release-গুলো Flatpak-only; portable archive আর প্রকাশ করা হয় না। Source checkout থেকে fallback হিসেবে `bash tools/build.sh` চালান।
+* Current release-গুলো Flatpak-only; source checkout থেকে `bash tools/build.sh` দিয়ে Flatpak bundle তৈরি করুন।
 * Development-এর জন্য `bash tools/build.sh` চালান।
 
 Release: https://github.com/hasanmuammar/OpenBangla-Keyboard-Shanti/releases
 
 == এই fork-এর বৈশিষ্ট্য
 
-এই fork upstream-এর release cycle অনুসরণ করে না। project version `version.txt`-এ এবং portable installer-এর default release tag `release-tag.txt`-এ রাখা হয়।
+এই fork upstream-এর release cycle অনুসরণ করে না। project version `version.txt`-এ এবং release tag `release-tag.txt`-এ রাখা হয়।
 
 * x86_64 ও ARM64-এর জন্য **GNOME IBus Flatpak bundle**।
 * **GNOME IBus Flatpak:** `org.shanti.ShantiIbus`।
 * এই branch-এ GNOME-এর জন্য IBus support।
-* বর্তমান user-এর জন্য `~/.local`-এ installation।
-* Source build-এর জন্য `tools/build.sh`।
-* Toolbx, Distrobox, Podman অথবা Docker-এর isolated source-build environment।
-* User-local Flatpak installation-এর জন্য **GNOME 51 runtime**।
-* User-local IBus component registration।
-* User-local uninstaller ও optional cache removal।
+* বর্তমান user-এর জন্য user-local Flatpak installation।
+* Flatpak-only source build-এর জন্য `tools/build.sh`।
+* **GNOME 51 runtime** Flatpak দ্বারা সরবরাহ করা হয়।
+* App-এর Settings panel থেকে **GNOME IBus integration**।
 * **Legacy upgrade support:** rebrand-এর আগের release (openbangla-keyboard path ও `org.openbangla.Shanti.IBus`) থেকে ইনস্টল করলে প্রথম চালানোর সময় settings ও user data নতুন Shanti নামের path-এ স্বয়ংক্রিয়ভাবে migrate হয়।
 
 == যা রাখা হয়েছে ও যা নতুন করে লেখা হয়েছে
 
-Shanti upstream-এর Bangla engine ও data রেখে দেয়; Qt5 application, C++ libibus
+শান্তি upstream-এর Bangla engine ও data রেখে দেয়; Qt5 application, C++ libibus
 shell ও build glue-কে Rust দিয়ে নতুন করে লেখে। GNOME IBus Flatpak-ই একমাত্র
-সমর্থিত বিতরণ; source build শুধু development fallback।
+সমর্থিত বিতরণ।
 
 [cols="1,2"]
 |===
@@ -62,7 +60,7 @@ shell ও build glue-কে Rust দিয়ে নতুন করে লে�
 |QSettings INI format ও `--version` / `--check-data`
 |Engine state machine (`shanti-core`)
 
-|User-local install model ও uninstall allowlist
+|User-local data migration
 |Layout model ও image decode (`shanti-layout`)
 
 |—
@@ -72,7 +70,7 @@ shell ও build glue-কে Rust দিয়ে নতুন করে লে�
 |GUI (`shanti-gui`, GTK4/libadwaita; Qt5 frontend-এর বদলে)
 
 |—
-|IBus shell কেবল libibus plumbing (`src/engine/ibus/main.cpp`)
+|IBus shell (`crates/shanti-ibus`, hand-written libibus FFI)
 |===
 
 মুছে ফেলা হয়েছে: Qt5 frontend (`src/frontend/`) ও `src/shared/`। Fcitx5

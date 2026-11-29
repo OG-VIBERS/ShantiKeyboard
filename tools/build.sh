@@ -2,51 +2,82 @@
 set -Eeuo pipefail
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-source "$SCRIPT_DIR/portable/common.sh"
-source "$SCRIPT_DIR/portable/environment.sh"
-source "$SCRIPT_DIR/portable/build.sh"
-source "$SCRIPT_DIR/portable/package.sh"
-source "$SCRIPT_DIR/portable/install.sh"
+ROOT_DIR="$(cd -- "$SCRIPT_DIR/.." && pwd)"
+MANIFEST="$ROOT_DIR/tools/flatpak/shanti-ibus.yml"
 
-ACTION=install
-REQUESTED_BACKEND=""
-NONINTERACTIVE="${SHANTI_NONINTERACTIVE:-0}"
+ACTION=package
+ARCH=""
+STATE_DIR=""
+BUILD_DIR=""
+REPO_DIR=""
+DIST_DIR="$ROOT_DIR/dist"
 
 usage() {
     cat <<'EOF'
 Usage: tools/build.sh [options]
 
-Build Shanti Keyboard from source (source-build fallback only).
-
-Flatpak bundles (shanti-ibus-x86_64.flatpak / shanti-ibus-aarch64.flatpak)
-are the primary distribution format. Use tools/flatpak/shanti-ibus.yml with
-flatpak-builder for production builds, or download bundles from GitHub
-Releases. This source-build path is provided for development, local builds,
-and diagnosing the build system; it is not the recommended installation path.
+Build the GNOME IBus Flatpak from source. Flatpak is the only supported
+build and installation format.
 
 Options:
-  --backend ibus      Build the IBus engine (the only backend in this branch).
-  --package           Create a prebuilt Linux release archive in ./dist
-                      instead of installing the build locally.
-  -y, --yes           Do not ask before creating a temporary build environment.
-  -h, --help          Show this help.
+  --install            Build the bundle and install it for the current user.
+  --package            Build dist/shanti-ibus-<arch>.flatpak (default).
+  --arch ARCH          Target architecture: auto, x86_64 or aarch64 (default: auto).
+  --state-dir DIR      flatpak-builder state directory.
+  --build-dir DIR      flatpak-builder build directory.
+  --repo DIR           Local OSTree repository directory (default: flatpak-repo).
+  -h, --help           Show this help.
 EOF
+}
+
+die() {
+    printf 'Error: %s\n' "$*" >&2
+    exit 1
+}
+
+normalize_arch() {
+    case "$1" in
+        auto|"")
+            case "$(uname -m)" in
+                x86_64) printf 'x86_64\n' ;;
+                aarch64|arm64) printf 'aarch64\n' ;;
+                *) die "Unsupported architecture: $(uname -m). Use --arch x86_64 or aarch64." ;;
+            esac
+            ;;
+        x86_64|aarch64) printf '%s\n' "$1" ;;
+        *) die "Unsupported architecture: $1. Use x86_64 or aarch64." ;;
+    esac
 }
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
-        --backend)
-            [[ $# -ge 2 ]] || die "--backend requires ibus."
-            REQUESTED_BACKEND="$2"
-            shift 2
+        --install)
+            ACTION=install
+            shift
             ;;
         --package)
             ACTION=package
             shift
             ;;
-        -y|--yes)
-            NONINTERACTIVE=1
-            shift
+        --arch)
+            [[ $# -ge 2 ]] || die "--arch requires a value."
+            ARCH="$2"
+            shift 2
+            ;;
+        --state-dir)
+            [[ $# -ge 2 ]] || die "--state-dir requires a value."
+            STATE_DIR="$2"
+            shift 2
+            ;;
+        --build-dir)
+            [[ $# -ge 2 ]] || die "--build-dir requires a value."
+            BUILD_DIR="$2"
+            shift 2
+            ;;
+        --repo)
+            [[ $# -ge 2 ]] || die "--repo requires a value."
+            REPO_DIR="$2"
+            shift 2
             ;;
         -h|--help)
             usage
@@ -58,53 +89,39 @@ while [[ $# -gt 0 ]]; do
     esac
 done
 
-[[ -z "$REQUESTED_BACKEND" || "$REQUESTED_BACKEND" == ibus ]] ||
-    die "Unsupported backend: $REQUESTED_BACKEND. This branch supports IBus only."
+ARCH="$(normalize_arch "$ARCH")"
+CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/shanti-keyboard"
+STATE_DIR="${STATE_DIR:-$CACHE_DIR/.flatpak-builder}"
+BUILD_DIR="${BUILD_DIR:-$CACHE_DIR/build}"
+REPO_DIR="${REPO_DIR:-$ROOT_DIR/flatpak-repo}"
 
-main() {
-    require_linux
-    detect_desktop_backend
+command -v flatpak >/dev/null 2>&1 || die "flatpak is required."
+command -v flatpak-builder >/dev/null 2>&1 || die "flatpak-builder is required."
 
-    if [[ -n "$REQUESTED_BACKEND" ]]; then
-        OBK_BACKEND="$REQUESTED_BACKEND"
-        export OBK_BACKEND
-    fi
+mkdir -p "$STATE_DIR" "$BUILD_DIR" "$REPO_DIR" "$DIST_DIR"
+STATE_DIR="$(realpath -m -- "$STATE_DIR")"
+BUILD_DIR="$(realpath -m -- "$BUILD_DIR")"
+REPO_DIR="$(realpath -m -- "$REPO_DIR")"
+DIST_DIR="$(realpath -m -- "$DIST_DIR")"
+BUNDLE="$DIST_DIR/shanti-ibus-$ARCH.flatpak"
 
-    select_builder
-    prepare_paths
+flatpak remote-add --user --if-not-exists flathub \
+    https://dl.flathub.org/repo/flathub.flatpakrepo >/dev/null
 
-    if [[ "$ACTION" == package ]]; then
-        NONINTERACTIVE=1
-    fi
+printf '==> Building %s Flatpak for %s\n' "org.shanti.ShantiIbus" "$ARCH"
+flatpak-builder --user --force-clean --disable-rofiles-fuse \
+    --default-branch=stable --arch="$ARCH" \
+    --install-deps-from=flathub \
+    --repo="$REPO_DIR" --state-dir="$STATE_DIR" \
+    "$BUILD_DIR" "$MANIFEST"
 
-    log "Backend: $OBK_BACKEND"
-    log "Build environment: $OBK_BUILDER"
-    log "Build mode: $ACTION (source-build fallback; Flatpak is primary)"
+rm -f "$BUNDLE"
+flatpak build-bundle --arch="$ARCH" "$REPO_DIR" "$BUNDLE" \
+    org.shanti.ShantiIbus stable
 
-    if [[ "$NONINTERACTIVE" == 1 ]]; then
-        if [[ "$OBK_BUILDER" != host ]] && ! builder_exists; then
-            if [[ "${OBK_NEEDS_PODMAN_BOOTSTRAP:-0}" == 1 ]]; then
-                die "Non-interactive mode will not install Podman or change host packages. Install a supported builder manually, then rerun."
-            fi
-            OBK_CLEANUP_BUILDER_ON_SUCCESS=1
-            export OBK_CLEANUP_BUILDER_ON_SUCCESS
-        fi
-    else
-        confirm_temporary_build
-    fi
+printf '==> Bundle: %s\n' "$BUNDLE"
 
-    build_shanti
-
-    if [[ "$ACTION" == package ]]; then
-        package_shanti
-        cleanup_builder
-        log "Prebuilt source package was created in ./dist/ (source-build fallback; Flatpak bundles are the release format)."
-    else
-        install_shanti
-        verify_installation
-        cleanup_builder
-        log "Shanti Keyboard was built from source and installed for the current user. Prefer Flatpak bundles for production use."
-    fi
-}
-
-main "$@"
+if [[ "$ACTION" == install ]]; then
+    flatpak install --user --noninteractive --assumeyes "$BUNDLE"
+    printf '==> Installed org.shanti.ShantiIbus for the current user.\n'
+fi

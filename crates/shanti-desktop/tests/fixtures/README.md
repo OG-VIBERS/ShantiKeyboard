@@ -3,8 +3,8 @@
 These `.golden` files are captured output of the **real Qt 5.15 writer** in
 `src/frontend/FlatpakIbusIntegration.cpp` — they are the ground truth for the
 Rust port in `shanti-desktop`. Contract files must stay byte-identical: the
-IBus component parser, the systemd drop-in, and the uninstall allowlist all
-depend on the exact paths and content.
+IBus component parser and the systemd drop-in depend on the exact paths and
+content.
 
 Captured on 2026-11-19 with `org.kde.Sdk//5.15-25.08` (the same runtime pin as
 `tools/flatpak/shanti-ibus.yml`) using a small program that replays

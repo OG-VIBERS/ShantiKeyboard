@@ -33,19 +33,17 @@ issues in this repository instead.
 
 * **GNOME IBus Flatpak** (`org.shanti.ShantiIbus`) for x86_64 and aarch64.
 * **IBus-only input integration** for GNOME.
-* **User-local installation** under `~/.local` without a system-wide package install.
-* **Source builds** as a development fallback through `tools/build.sh`.
-* **Isolated source builds** using Toolbx, Distrobox, Podman, or Docker.
+* **User-local Flatpak installation** under the current user's Flatpak scope.
+* **Flatpak-only source builds** through `tools/build.sh`.
 * **GNOME 51 runtime** supplied by Flatpak.
-* **Automatic IBus component registration** for user-local installations.
-* **User-local uninstaller** with optional cache removal.
-* **Legacy-safe upgrades:** installs from pre-rebrand releases (openbangla-keyboard paths, `org.openbangla.Shanti.IBus`) are migrated automatically to the new Shanti names on first run.
+* **Automatic GNOME IBus integration** from the app's Settings panel.
+* **Legacy-safe upgrades:** data from pre-rebrand releases (openbangla-keyboard paths, `org.openbangla.Shanti.IBus`) is migrated automatically to the new Shanti names on first run.
 
 == Retained vs rewritten
 
 Shanti keeps the upstream Bangla engine and data, and replaces the C++/Qt5
 application and build glue with Rust. The GNOME IBus Flatpak is the only
-supported distribution; source builds are a development fallback.
+supported distribution.
 
 [cols="1,2"]
 |===
@@ -63,8 +61,7 @@ supported distribution; source builds are a development fallback.
 |QSettings INI format and `--version` / `--check-data`
 |Engine state machine (`shanti-core`)
 
-|User-local install model and uninstall allowlist
-|Layout model and image decode (`shanti-layout`)
+|User-local data migration |Layout model and image decode (`shanti-layout`)
 
 |—
 |Host IBus integration (`shanti-desktop`)
@@ -73,7 +70,7 @@ supported distribution; source builds are a development fallback.
 |GUI (`shanti-gui`, GTK4/libadwaita; replaces the Qt5 frontend)
 
 |—
-|IBus shell reduced to libibus plumbing (`src/engine/ibus/main.cpp`)
+|IBus shell (`crates/shanti-ibus`, hand-written libibus FFI)
 |===
 
 Deleted: the Qt5 frontend (`src/frontend/`) and `src/shared/`. Fcitx5 lives on
@@ -124,27 +121,27 @@ flatpak install --user ./shanti-ibus-x86_64.flatpak
 
 The app uses the Flathub `org.gnome.Platform//51` runtime and offers GNOME IBus integration setup on first launch. Follow the link:tools/flatpak/README.md[Flatpak guide] to register Shanti and add it as a GNOME input source.
 
-=== Source-build fallback
-
-Releases are Flatpak-only; there are no portable download archives for current
-releases. The portable path is maintained as a fallback for development and
-local builds when a Flatpak bundle is not available.
-
 === Build from source
 
-For development, local compilation or build packaging, use the source-build script:
+Flatpak is the only supported build format. From a source checkout, build an
+architecture-specific bundle in `dist/`:
 
 [source,bash]
 ----
+git pull --recurse-submodules
 bash tools/build.sh
 ----
 
-The source build can use Toolbx, Distrobox, Podman, or Docker to keep build dependencies out of the host system. Release packages are produced for both x86_64 and ARM64 by GitHub Actions.
+Build and install the bundle for the current user:
 
 [source,bash]
 ----
-bash tools/build.sh --backend ibus --package
+bash tools/build.sh --install
 ----
+
+The wrapper requires `flatpak` and `flatpak-builder` and uses the GNOME 51
+runtime from Flathub. Release bundles for both x86_64 and aarch64 are produced
+by GitHub Actions.
 
 === Automated build and package testing
 
@@ -152,56 +149,54 @@ GitHub Actions builds the IBus app and Flatpak bundle for x86_64 and aarch64 and
 
 == Related projects and technologies
 
-This project uses or integrates with several established open-source projects. They provide the Linux input-method framework, GTK4/libadwaita UI, Rust/Cargo integration, compression library, and isolated build environments used by the project.
+This project uses or integrates with several established open-source projects. They provide the Linux input-method framework, GTK4/libadwaita UI, Rust/Cargo integration, compression library, and Flatpak build tooling used by the project.
 
 [cols="1,1,1,1", options="header"]
 |===
-|Build environments |Input methods |Core build/runtime |Upstream / dependencies
-|https://github.com/containers/toolbox[image:https://img.shields.io/badge/Toolbx-Container%20development-444444?logo=linux&logoColor=white[Toolbx]] |https://github.com/ibus/ibus[image:https://img.shields.io/badge/IBus-Linux%20input%20method-5A5A5A?logo=linux&logoColor=white[IBus]] |https://github.com/GNOME/libadwaita[image:https://img.shields.io/badge/GTK4-GTK%204%20%2B%20libadwaita-41CD52?logo=gnome&logoColor=white[GTK4]] |https://github.com/OpenBangla/OpenBangla-Keyboard[image:https://img.shields.io/badge/OpenBangla-Upstream-555555?logo=github&logoColor=white[OpenBangla upstream]]
-|https://github.com/89luca89/distrobox[image:https://img.shields.io/badge/Distrobox-Containers-555555?logo=linux&logoColor=white[Distrobox]] |— |https://github.com/rust-lang/cargo[image:https://img.shields.io/badge/Cargo-Rust%20builds-000000?logo=rust&logoColor=white[Cargo]] |https://github.com/ibus/ibus[image:https://img.shields.io/badge/libibus-IBus%20FFI-5A5A5A?logo=linux&logoColor=white[libibus]]
-|https://github.com/containers/podman[image:https://img.shields.io/badge/Podman-Containers-892CA0?logo=podman&logoColor=white[Podman]] |— |https://github.com/facebook/zstd[image:https://img.shields.io/badge/Zstandard-zstd-555555?logo=github&logoColor=white[Zstandard]] |—
-|https://github.com/moby/moby[image:https://img.shields.io/badge/Docker-Containers-2496ED?logo=docker&logoColor=white[Docker]] |— |https://github.com/xkbcommon/libxkbcommon[image:https://img.shields.io/badge/xkbcommon-Keyval%20normalization-555555?logo=linux&logoColor=white[xkbcommon]] |—
+|Distribution |Input methods |Core build/runtime |Upstream / dependencies
+|https://www.flatpak.org/[image:https://img.shields.io/badge/Flatpak-Linux%20distribution-064F8C?logo=linux&logoColor=white[Flatpak]] |https://github.com/ibus/ibus[image:https://img.shields.io/badge/IBus-Linux%20input%20method-5A5A5A?logo=linux&logoColor=white[IBus]] |https://github.com/GNOME/libadwaita[image:https://img.shields.io/badge/GTK4-GTK%204%20%2B%20libadwaita-41CD52?logo=gnome&logoColor=white[GTK4]] |https://github.com/OpenBangla/OpenBangla-Keyboard[image:https://img.shields.io/badge/OpenBangla-Upstream-555555?logo=github&logoColor=white[OpenBangla upstream]]
+|— |— |https://github.com/rust-lang/cargo[image:https://img.shields.io/badge/Cargo-Rust%20builds-000000?logo=rust&logoColor=white[Cargo]] |https://github.com/ibus/ibus[image:https://img.shields.io/badge/libibus-IBus%20FFI-5A5A5A?logo=linux&logoColor=white[libibus]]
+|— |— |https://github.com/facebook/zstd[image:https://img.shields.io/badge/Zstandard-zstd-555555?logo=github&logoColor=white[Zstandard]] |—
+|— |— |https://github.com/xkbcommon/libxkbcommon[image:https://img.shields.io/badge/xkbcommon-Keyval%20normalization-555555?logo=linux&logoColor=white[xkbcommon]] |—
 |===
 
 These projects are dependencies or integrations; they are not part of the Shanti Keyboard project itself.
 
 == Uninstallation
 
-Remove the current-user source-build installation (it cleans both the current Shanti names and the legacy pre-rebrand names):
+Remove the app-managed GNOME IBus integration from the app's **Settings** panel
+(**GNOME IBus Integration → Remove integration**), then uninstall the Flatpak:
 
 [source,bash]
 ----
-bash tools/uninstall.sh
+flatpak uninstall --user org.shanti.ShantiIbus
 ----
 
-To remove the build and staging cache as well:
+Flatpak app data is removed with the app unless you choose to keep it. See the
+link:tools/flatpak/README.md[Flatpak guide] for manual cleanup of stale host
+integration files.
+
+== Build the Flatpak
+
+Flatpak is the only supported build format. Use the developer wrapper:
 
 [source,bash]
 ----
-bash tools/uninstall.sh --purge-cache
+git pull --recurse-submodules
+bash tools/build.sh
+bash tools/build.sh --install
 ----
 
-Flatpak removal commands are in the link:tools/flatpak/README.md[Flatpak guide].
-
-== Manual Linux build
-
-This branch builds the IBus engine and GTK GUI only. For normal source builds, prefer `tools/build.sh`; the manual command is for developers who need to invoke Cargo directly.
-
-=== IBus
-
-[source,bash]
-----
-cargo build --release --manifest-path crates/shanti-ibus/Cargo.toml
-cargo build --release --manifest-path crates/shanti-gui/Cargo.toml
-----
-
-The build requires Rust/Cargo, zstd development files, GTK4/libadwaita development files, IBus development files and xkbcommon development files.
+The wrapper requires `flatpak` and `flatpak-builder`, adds the user Flathub
+remote if needed, and writes the bundle to `dist/shanti-ibus-<arch>.flatpak`.
+The GNOME 51 runtime is supplied by Flatpak.
 
 == Development
 
 The project is developed on the `develop` branch, which is the only branch.
 
-For normal use, install the Flatpak bundle. For source development and local compilation, use `tools/build.sh`.
+For normal use, install the Flatpak bundle. For development, build the Flatpak
+from source with `tools/build.sh`.
 
 [source,bash]
 ----
@@ -231,26 +226,14 @@ Project-specific documentation is kept under `docs/` (see `docs/README.md`); the
 |===
 |Path |Purpose
 
-|`tools/install.sh`
-|Source-build fallback installer (current releases are Flatpak-only).
-
 |`tools/build.sh`
-|Source-build and release-packaging entry point.
-
-|`tools/uninstall.sh`
-|User-local uninstaller.
-
-|`tools/portable/`
-|Backend selection, isolated build, runtime bundling and installation logic.
+|Flatpak bundle helper (`dist/shanti-ibus-<arch>.flatpak`; `--install` installs it).
 
 |`tools/flatpak/`
-|GNOME IBus Flatpak manifest and the user guide.
+|GNOME IBus Flatpak manifests and the user guide.
 
 |`crates/`
-|The Rust crates: settings (`shanti-config`), paths (`shanti-paths`), keysyms (`shanti-keysyms`), engine core (`shanti-core`), layout model (`shanti-layout`), desktop integration (`shanti-desktop`) and the GTK GUI (`shanti-gui`).
-
-|`src/engine/ibus/`
-|C++ libibus shell (`ibus-engine-shanti`) that renders `shanti-core`.
+|The Rust crates: settings (`shanti-config`), paths (`shanti-paths`), keysyms (`shanti-keysyms`), engine core (`shanti-core`), layout model (`shanti-layout`), desktop integration (`shanti-desktop`), the GTK GUI (`shanti-gui`) and the libibus shell (`shanti-ibus`).
 
 |`src/engine/riti/`
 |Riti input engine submodule.

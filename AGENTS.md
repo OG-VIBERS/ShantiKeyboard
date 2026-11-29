@@ -24,7 +24,7 @@ Development happens on `develop`, which is the only branch. Release tags match
 | `crates/shanti-ibus` | Rust libibus shell (`ibus-engine-shanti`) that renders `shanti-core`. |
 | `src/engine/riti/` | Upstream engine submodule (Rust). |
 | `data/` | Layouts, dictionary, suffix, regex, icons, desktop/metainfo/IBus templates. |
-| `tools/` | `build.sh`, `install.sh`, `uninstall.sh`, `portable/`, `flatpak/`. |
+| `tools/` | `build.sh` (Flatpak bundle helper), `flatpak/` (manifests and guide). |
 | `docs/` | Documentation index, rewrite plan, checklist, gap register, wiki. |
 | `.github/workflows/` | `ci.yml` (build + smoke test), `release.yml` (tag release). |
 
@@ -40,8 +40,8 @@ Qt frontend (`src/frontend/`), `src/shared/`, the CMake build and
 - Settings: `~/.config/Shanti/Shanti.conf` (QSettings `("Shanti", "Shanti")` INI).
 - User data: `~/.local/share/shanti-keyboard`; build cache: `~/.cache/shanti-keyboard`.
 - Release bundles: `shanti-ibus-<arch>.flatpak` with checksum and provenance attestation.
-- Preserve legacy `openbangla*` migration and uninstall references marked as legacy.
-- The uninstall allowlist is a compatibility contract; do not change it.
+- Preserve legacy `openbangla*` data migration.
+- Flatpak is the only supported build and installation path; do not reintroduce a portable source installer or uninstaller.
 - CLI affordances `shanti-gui --version` and `--check-data` must keep working.
 
 ## Submodules
@@ -65,11 +65,12 @@ flatpak-builder --user --install --force-clean \
   /tmp/shanti-ibus-build tools/flatpak/shanti-ibus.yml
 ```
 
-Source-build fallback (development only):
+Developer wrapper (builds `dist/shanti-ibus-<arch>.flatpak`; `--install` also
+installs it for the current user):
 
 ```bash
-bash tools/build.sh --backend ibus
-bash tools/build.sh --backend ibus --package   # ./dist, no install
+bash tools/build.sh
+bash tools/build.sh --install
 ```
 
 Rust checks run inside the GNOME 51 SDK so GTK4/libadwaita pkg-config resolves:
@@ -115,7 +116,7 @@ mapping defect.
 
 ## Do-not list
 
-- Do not change the uninstall allowlist or installed contract paths.
+- Do not change the installed contract paths or the Flatpak app/runtime contract.
 - Do not write to system paths; keep installs under the user's home.
 - Do not commit build output, credentials or machine-specific configuration.
 - Do not reintroduce Qt or Fcitx into this branch.

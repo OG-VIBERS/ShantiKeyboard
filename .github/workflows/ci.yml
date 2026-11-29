@@ -32,6 +32,9 @@ jobs:
         with:
           submodules: recursive
 
+      - name: Check Flatpak build wrapper
+        run: bash tools/build.sh --help
+
       - name: Configure Flathub remote
         run: |
           flatpak remote-delete --user flathub 2>/dev/null || true

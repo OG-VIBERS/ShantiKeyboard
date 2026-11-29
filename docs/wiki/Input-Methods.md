@@ -6,11 +6,12 @@ support is maintained on the separate `fcitx-support` branch. See
 
 ## IBus
 
-The portable component file is installed at `~/.local/share/ibus/component/shanti.xml`. The engine is installed at `~/.local/libexec/ibus-engine-shanti`. The portable installer configures `IBUS_COMPONENT_PATH` for user services.
-
-## Bundled Flatpak
-
-The GNOME app is `org.shanti.ShantiIbus`. Its Settings panel offers GNOME IBus registration status, setup/repair and removal. Setup writes a user component descriptor, launcher script and systemd user-service drop-in, then reloads systemd and restarts GNOME IBus. See the [Flatpak guide](../../tools/flatpak/README.md) for setup, permissions and removal.
+Shanti is distributed as the GNOME IBus Flatpak. The app's Settings panel offers
+GNOME IBus registration status, setup/repair and removal. Setup writes a user
+component descriptor, launcher script and systemd user-service drop-in, then
+reloads systemd and restarts GNOME IBus. See the
+[Flatpak guide](../../tools/flatpak/README.md) for setup, permissions and
+removal.
 
 ## Projects
 

@@ -1,38 +1,36 @@
 # Troubleshooting
 
-First identify which installation path you are using. The portable installer and the IBus-only Flatpak use different component paths and host integration.
+Shanti is distributed only as the GNOME IBus Flatpak
+(`org.shanti.ShantiIbus`). The Flatpak uses app-managed host integration files
+under `~/.local/share` and `~/.config/systemd/user`.
 
-## Portable installation: Shanti missing from GNOME Input Sources
+## Shanti missing from GNOME Input Sources
 
-Check the host IBus registry:
+Launch the app and accept its **Set up integration** prompt, or open the app's
+**Settings** panel and use **GNOME IBus Integration → Set up / repair**. Confirm
+the action; the app writes its managed host files, reloads the user systemd
+manager and restarts GNOME IBus. Then open GNOME Settings → Keyboard → Input
+Sources → **Add Input Source** and choose **Shanti**.
 
-```bash
-ibus list-engine | grep -i -A3 -B2 shanti
-```
+The app's Settings panel reports whether its registration files are present and
+the GNOME IBus service is active. If an unmanaged IBus override blocks setup,
+the app shows its path and refuses to overwrite it; resolve the conflict
+manually or remove the unrelated override, then retry. The integration manages
+files only under the user's `~/.local/share` and `~/.config/systemd/user`
+directories; it does not install system-wide files. A "Back up and continue"
+flow and a periodic health check are not implemented; see
+[Project Status](../STATUS.md) (G3, G4).
 
-If the portable installation's component is missing, check that the user component exists and that the IBus user service receives the intended component path:
-
-```bash
-test -f "${XDG_DATA_HOME:-$HOME/.local/share}/ibus/component/shanti.xml" ||
-test -f "${XDG_DATA_HOME:-$HOME/.local/share}/ibus/component/openbangla.xml" # pre-rebrand install
-systemctl --user show org.freedesktop.IBus.session.GNOME.service --property=Environment
-```
-
-Do not blindly replace an existing IBus service override. If the component path is wrong, review the current user-level systemd drop-ins and the portable installer configuration before changing them. After a deliberate configuration correction, reload the user systemd manager and restart IBus using the desktop's supported procedure.
-
-Warnings about unrelated engines such as Anthy, libpinyin or typing-booster can appear while IBus scans components. They are not evidence of Shanti's absence if Shanti appears in `ibus list-engine`.
-
-## Flatpak: Shanti missing from GNOME Input Sources
-
-The IBus-only Flatpak app ID is `org.shanti.ShantiIbus`. This integration appears only in GNOME. Launch the app and accept its **Set up integration** prompt, or open the app's **Settings** panel and use **GNOME IBus Integration → Set up / repair**. Confirm the action; the app writes its managed host files, reloads the user systemd manager and restarts GNOME IBus. Then open GNOME Settings → Keyboard → Input Sources → **Add Input Source** and choose **Shanti**.
-
-The app's Settings panel reports whether its registration files are present and the GNOME IBus service is active. If an unmanaged IBus override blocks setup, the app shows its path and refuses to overwrite it; resolve the conflict manually or remove the unrelated override, then retry. The integration manages files only under the user's `~/.local/share` and `~/.config/systemd/user` directories; it does not install system-wide files. A "Back up and continue" flow and a periodic health check are not implemented; see [Project Status](../STATUS.md) (G3, G4).
-
-For build, permissions, publishing and cleanup details, see [the IBus Flatpak guide](../../tools/flatpak/README.md). A successful CI bundle build alone does not prove that the GNOME IBus setup or Bengali text entry works.
+For build, permissions, publishing and cleanup details, see
+[the IBus Flatpak guide](../../tools/flatpak/README.md). A successful CI bundle
+build alone does not prove that the GNOME IBus setup or Bengali text entry works.
 
 ## Flatpak install says the GNOME runtime was not found
 
-The Flatpak bundle does not include its GNOME runtime. Flatpak normally fetches it from Flathub when installing the app, provided the Flathub remote and app are in the same scope. For a per-user install, add the user Flathub remote and retry the app install:
+The Flatpak bundle does not include its GNOME runtime. Flatpak normally fetches
+it from Flathub when installing the app, provided the Flathub remote and app are
+in the same scope. For a per-user install, add the user Flathub remote and retry
+the app install:
 
 ```bash
 flatpak remote-add --user --if-not-exists flathub \
@@ -40,25 +38,40 @@ flatpak remote-add --user --if-not-exists flathub \
 flatpak install --user ./shanti-ibus-x86_64.flatpak
 ```
 
-For ARM64, use `shanti-ibus-aarch64.flatpak`. If the runtime still cannot be found, install it explicitly with `flatpak install --user flathub org.gnome.Platform//51`. For a system-wide install, omit `--user` from all commands and make sure Flathub is configured system-wide. See the [Flatpak install guide](../../tools/flatpak/README.md) for the complete flow.
+For ARM64, use `shanti-ibus-aarch64.flatpak`. If the runtime still cannot be
+found, install it explicitly with
+`flatpak install --user flathub org.gnome.Platform//51`. For a system-wide
+install, omit `--user` from all commands and make sure Flathub is configured
+system-wide. See the [Flatpak install guide](../../tools/flatpak/README.md) for
+the complete flow.
 
 ## GUI reports a missing shared library
 
-The portable installer bundles the GTK4/libadwaita runtime and required libraries under `~/.local/lib/shanti` (legacy installs: `~/.local/lib/openbangla`). Re-run `bash tools/install.sh` after changing portable runtime-bundling code, once a matching published release is available. For development builds, use `bash tools/build.sh`.
+The Flatpak supplies the GTK4/libadwaita runtime and required libraries from the
+GNOME 51 runtime. Reinstall the app bundle, then verify the runtime is present:
+
+```bash
+flatpak install --user --reinstall ./shanti-ibus-x86_64.flatpak
+flatpak run --user org.gnome.Sdk//51 --version
+```
+
+If the host Flatpak installation is damaged, reinstall the runtime from Flathub.
+Do not replace the app's runtime with host libraries.
 
 ## GUI launches but layout/data files are missing
 
 Run the packaged data check:
 
 ```bash
-~/.local/bin/shanti-gui --check-data
+flatpak run --user org.shanti.ShantiIbus --check-data
 ```
 
-For a source build, run the equivalent check against the binary produced by that build. Confirm that the intended XDG data directory is being used before moving or deleting data files.
+Confirm that the intended XDG data directory is being used before moving or
+deleting data files.
 
 ## Clean rebuild
 
-Remove only the project's cached build directory, then rebuild:
+Remove only the project's Flatpak build cache, then rebuild:
 
 ```bash
 rm -rf "${XDG_CACHE_HOME:-$HOME/.cache}/shanti-keyboard/build"

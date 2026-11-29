@@ -251,7 +251,7 @@ fn run() -> ExitCode {
         };
     }
 
-    // `tools/portable/install.sh` calls this after registering the IBus
+    // The retired portable installer called this after registering the IBus
     // component; it must not open a window.
     if setup_system_requested {
         platform_config::setup_input_sources();

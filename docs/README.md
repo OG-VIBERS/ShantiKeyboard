@@ -22,7 +22,6 @@ and CI contracts live in the project files; the gap register is
 - [`wiki/Architecture.md`](wiki/Architecture.md) — components and runtime layout.
 - [`wiki/Development.md`](wiki/Development.md) — build and development workflow.
 - [`../tools/flatpak/README.md`](../tools/flatpak/README.md) — Flatpak build, install, publishing.
-- [`../tools/portable/README.md`](../tools/portable/README.md) — source-build fallback.
 - [`../tools/README.md`](../tools/README.md) — tooling overview.
 
 ## Agent / contributor guidance

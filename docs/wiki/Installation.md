@@ -29,18 +29,23 @@ Flatpak should fetch the required GNOME runtime (`org.gnome.Platform//51`) from 
 
 See the [Flatpak guide](../../tools/flatpak/README.md) for step-by-step setup, verification and removal instructions.
 
-## Source-build fallback
+## Build the Flatpak from source
 
-The portable source-build path is maintained as a fallback for development
-and local builds when a Flatpak bundle is not available. Release assets are
-Flatpak-only; there are no portable download archives for current releases.
-
-From a source checkout, build and install for the current user:
+Flatpak is the only supported build format. From a source checkout, build an
+architecture-specific bundle in `dist/`:
 
 ```bash
+git pull --recurse-submodules
 bash tools/build.sh
 ```
 
-See the [development guide](Development.md) for build options. To remove the
-source-build installation, run `bash tools/uninstall.sh`. Flatpak removal is
-covered in the [Flatpak guide](../../tools/flatpak/README.md).
+Build and install it for the current user:
+
+```bash
+bash tools/build.sh --install
+```
+
+The wrapper requires `flatpak` and `flatpak-builder` and uses the GNOME 51
+runtime from Flathub. See the [development guide](Development.md) for build
+options. Flatpak removal is covered in the
+[Flatpak guide](../../tools/flatpak/README.md).

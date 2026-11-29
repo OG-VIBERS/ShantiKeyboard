@@ -9,14 +9,14 @@ This checklist distinguishes repository implementation, CI evidence, real-deskto
 ## 1. Project scope
 
 - [x] Linux-focused fork of OpenBangla Keyboard.
-- [x] IBus Flatpak is the primary distribution format (x86_64 and aarch64).
-- [x] Source builds via `tools/build.sh` are a fallback for development and diagnosing the build system.
+- [x] IBus Flatpak is the only supported distribution format (x86_64 and aarch64).
+- [x] `tools/build.sh` wraps `flatpak-builder` for local bundle builds and `--install`.
 - [x] Fork-owned alpha tags use the `shanti-alpha.*` pattern.
 - [x] IBus Flatpak has its own app ID: `org.shanti.ShantiIbus` (pre-rebrand was `org.openbangla.Shanti.IBus`).
 
-## 2. Source-build fallback and runtime
+## 2. Flatpak build and runtime
 
-- [x] Publish a Shanti alpha release and test the installer against the actual release assets. `shanti-alpha.1.5` is published with x86_64/aarch64 IBus bundles, checksums and attestations.
+- [x] Publish a Shanti alpha release and test the Flatpak bundle against the actual release assets. `shanti-alpha.1.5` is published with x86_64/aarch64 IBus bundles, checksums and attestations.
 - [ ] Test installation and removal on real x86_64 and aarch64 systems.
 - [ ] Test actual Bengali input through IBus on GNOME.
 - [ ] Test custom absolute `XDG_DATA_HOME` end-to-end for IBus on GNOME.

@@ -1,8 +1,7 @@
 # Development — Shanti Keyboard
 
-Development happens on `develop` (the only branch). Flatpak bundles are the primary
-distribution format; source builds via `tools/build.sh` are a fallback for
-development and diagnosing the build system.
+Development happens on `develop` (the only branch). Flatpak is the only
+supported build and distribution format.
 
 ## Flatpak (primary build target)
 
@@ -18,32 +17,36 @@ flatpak-builder --user --install --force-clean \
 See [the Flatpak guide](../../tools/flatpak/README.md) for building,
 installing, upgrading and removing the Flatpak bundle.
 
-## Source-build fallback
+## Flatpak build wrapper
 
-For development or local source builds:
+`tools/build.sh` is the developer-facing entry point. It requires
+`flatpak` and `flatpak-builder`, adds the user Flathub remote if needed, and
+writes `dist/shanti-ibus-<arch>.flatpak`:
 
 ```bash
 git pull --recurse-submodules
 bash tools/build.sh
 ```
 
-Select the IBus backend explicitly when needed:
+Build and install for the current user:
 
 ```bash
-bash tools/build.sh --backend ibus
+bash tools/build.sh --install
 ```
 
-Build a release archive locally:
+Useful options:
 
 ```bash
-bash tools/build.sh --backend ibus --package
+bash tools/build.sh --arch aarch64
+bash tools/build.sh --package
+bash tools/build.sh --state-dir /tmp/shanti-state --build-dir /tmp/shanti-build
 ```
 
-The build script can use Toolbx, Distrobox, Podman or Docker to isolate
-dependencies. Host builds are available for CI/release packaging. Build and
-staging state uses the XDG cache directory; if `XDG_CACHE_HOME` is unset, the
-default is `~/.cache`. To force a clean Cargo build, remove only the project's
-build cache, not the installed application or user data:
+`--package` is the default action. The wrapper always uses
+`--disable-rofiles-fuse` for compatibility with sandboxed build environments.
+Build state defaults to `${XDG_CACHE_HOME:-$HOME/.cache}/shanti-keyboard`; to
+force a clean build, remove only that project cache directory, not the installed
+application or user data:
 
 ```bash
 rm -rf "${XDG_CACHE_HOME:-$HOME/.cache}/shanti-keyboard/build"
@@ -52,8 +55,8 @@ rm -rf "${XDG_CACHE_HOME:-$HOME/.cache}/shanti-keyboard/build"
 ## Testing
 
 CI builds the Flatpak on x86_64 and aarch64 and smoke-tests each bundle
-(GUI startup, version and data checks). Source builds are not exercised by CI
-and are a local fallback only.
+(GUI startup, version and data checks). The workflows call `flatpak-builder`
+directly; `tools/build.sh --help` is checked in CI to catch wrapper breakage.
 
 The Rust crates are checked the same way the manifest does, inside the GNOME
 SDK so the GTK4/libadwaita pkg-config files resolve:

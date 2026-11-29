@@ -4,7 +4,7 @@ This repository is an experimental Linux-focused fork of OpenBangla Keyboard, re
 
 ## Scope
 
-Current work targets the GNOME IBus Flatpak and its bundled desktop integration. Source build tooling and the portable IBus installer remain available. Fcitx-specific work belongs on the `fcitx-support` branch. Windows and macOS support are out of scope.
+Current work targets the GNOME IBus Flatpak and its bundled desktop integration. Flatpak is the only supported build and installation path; `tools/build.sh` wraps `flatpak-builder`. Fcitx-specific work belongs on the `fcitx-support` branch. Windows and macOS support are out of scope.
 
 ## Development branch
 

@@ -16,9 +16,11 @@ pub const XKB_KEYCODE_OFFSET: u32 = 8;
 
 /// Keyvals the core already understands: printable ASCII, the control range
 /// and the 0xff00+ keysym block (Return, BackSpace, arrows, modifiers). Only
-/// anything else — Arabic, Cyrillic, other scripts — needs translating.
+/// anything else — Arabic, Cyrillic, Bengali and other scripts — needs
+/// translating. Modern XKB emits Unicode keysyms (`0x0100_0000` + codepoint)
+/// for those scripts, so they must be covered too.
 pub fn needs_normalization(keyval: u32) -> bool {
-    keyval > 0x7e && keyval < 0xff00
+    (0x7f..0xff00).contains(&keyval) || (0x0100_0000..=0x0110_ffff).contains(&keyval)
 }
 
 pub struct UsKeymap {
@@ -109,7 +111,7 @@ mod tests {
 
     #[test]
     fn non_ascii_keys_below_the_keysym_block_are_normalized() {
-        for keyval in [0x7f, 0x80, 0x627, 0x4e00, 0xfeff] {
+        for keyval in [0x7f, 0x80, 0x627, 0x4e00, 0xfeff, 0x10009ac, 0x10009c3] {
             assert!(needs_normalization(keyval), "keyval {keyval:#x}");
         }
     }

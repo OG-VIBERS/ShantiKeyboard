@@ -168,20 +168,20 @@ Flatpak strategy: keep the existing Qt IBus Flatpak **green through this phase**
 **Status: implemented on `develop` (2026-11-29).**
 
 1. [x] Deleted the remaining C++ in the GNOME/IBus path (the libibus wrapper); removed Qt/CMake from the IBus build and manifest; dropped `corrosion`. Fcitx-specific sources are maintained on `fcitx-support` and are not part of this build.
-2. [x] Binary names and the uninstall allowlist are unchanged, so no rename migration was needed.
-3. [x] Updated `docs/wiki/` for the Cargo build instructions; `tools/build.sh`'s `--backend` interface stays unchanged.
+2. [x] Binary names are unchanged; the user-local uninstall allowlist was retired with the portable install path.
+3. [x] Updated `docs/wiki/` for the Flatpak-only build; `tools/build.sh` now wraps `flatpak-builder` and no longer has a `--backend` option.
 4. [ ] Final GNOME/IBus real-desktop typing matrix + release (pending real-session validation).
 
-**AC:** GNOME/IBus release artifacts contain no Qt. Fcitx5 artifacts and their implementation live on `fcitx-support`. The uninstall allowlist test still passes (it must *not* change — it is the contract); CHANGELOG milestone entry exists.
+**AC:** GNOME/IBus release artifacts contain no Qt. Fcitx5 artifacts and their implementation live on `fcitx-support`. `tools/build.sh --help` is checked in CI; CHANGELOG milestone entry exists.
 
 ## 6. Compatibility gates (checked per phase, in CI Flatpak smoke tests where possible)
 
 1. Settings store path + INI format unchanged: `$XDG_CONFIG_HOME/Shanti/Shanti.conf` (QSettings `("Shanti", "Shanti")` org/app store) — legacy OpenBangla stores migrate through the existing path migration; fixture coverage remains required.
 2. User data/interfaces unchanged: custom-layout discovery, autocorrect data, dictionary behavior.
-3. IBus registration-file paths and desktop-integration contracts remain intact — the uninstall allowlist test must pass untouched.
-4. Shanti binary names remain `shanti-gui` and `ibus-engine-shanti`; user-local install paths and the uninstall allowlist remain compatibility contracts.
+3. IBus registration-file paths and desktop-integration contracts remain intact.
+4. Shanti binary names remain `shanti-gui` and `ibus-engine-shanti`; the Flatpak app/runtime contract remains unchanged.
 5. CLI affordances preserved through the GUI rewrite: `shanti-gui --version`, `--check-data`.
-6. No regression in the source-build fallback or archive layout.
+6. No regression in the Flatpak bundle layout produced by `tools/build.sh`.
 
 ## 7. Upstream divergence policy (explicit, decision-backed)
 
@@ -246,11 +246,12 @@ Through phase 1, upstream-merge semantics stay mostly intact except `src/shared/
 | 2026-11-19 | `shanti-desktop` mirrors `QDir::homePath()` + literal `.local/share`/`.config`, not shanti-paths' XDG resolution | `FlatpakIbusIntegration` writes host paths outside the XDG config/data roots; routing them through `shanti-paths` would change the file names inside the Flatpak and break the uninstall allowlist contract. The contract-file bytes are pinned by goldens captured from the real Qt 5.15 writer in `org.kde.Sdk//5.15-25.08`. The systemd DBus backend is supplied by the GTK settings panel (next task) behind the `ServiceControl` seam. |
 | 2026-11-29 | The GTK app is the production `shanti-gui`; the Qt frontend and `src/shared/` are deleted | The replacement covers the required controls (top bar, layout viewer, settings, IBus panel, about, AutoCorrect, converter) and the GNOME 51 manifest builds and installs it under the `shanti-gui` binary name, so the compatibility contract (§6.4) holds with no Qt in the bundle. |
 | 2026-11-29 | Top bar position is persisted but not re-applied; the startup rule is `--tray` + saved visibility | GTK4 removed `gtk_window_move` and Wayland forbids client-side absolute placement, so the stored `positions\TopBar` value is preserved for the uninstall/migration contract and for a future compositor-aware placement, while `--tray` only hides the bar where a tray exists to restore it (`platform_config::should_show_tray_icon`). Multi-monitor and fractional-scaling placement stays on the real-session checklist. |
-| 2026-11-29 | `--setup-system` is a real CLI flag again and no longer runs on every launch | `tools/portable/install.sh` invokes `shanti-gui --setup-system` after registering the IBus component; the GTK shell had been calling `setup_input_sources()` unconditionally on activate, which rewrote dconf on every start. The flag now gates it, matching the retired Qt `main.cpp`. |
+| 2026-11-29 | `--setup-system` is a real CLI flag again and no longer runs on every launch | The retired portable installer invoked `shanti-gui --setup-system` after registering the IBus component; the GTK shell had been calling `setup_input_sources()` unconditionally on activate, which rewrote dconf on every start. The flag now gates it, matching the retired Qt `main.cpp`. |
 | 2026-11-29 | Keyboard keycap palette follows the shell colour scheme at paint time | `keyboard.rs` reads `gtk::Settings::is_gtk_application_prefer_dark_theme()` while drawing, so the light/dark palettes mirror the retired Qt `light.qss`/`dark.qss` without a second theme parser. |
 | 2026-11-29 | Two reported input bugs are **inherited upstream defects, not rewrite regressions**: the IBus engine advertises the invalid XKB layout `default` (so GNOME's "Show Keyboard Layout" reuses the previously active layout), and the engine ignores the `keycode` argument (so a non-US XKB layout such as Arabic reaches the core as unknown keyvals and is passed through). Both trace to upstream `91f02d9` ("Migrate to Riti library!! (#107)") and are still present in `upstream/develop`; the Qt frontend and the Rust core are not involved. | Recorded so they are triaged as upstream divergence work under §7 rather than as phase-3 regressions. Planned fixes: advertise a real Bangla XKB layout name (`bd`/`probhat`) in the engine descriptor, `data/shanti.xml.in` and the `shanti-desktop` component XML (goldens updated, decision logged), **mapped from the active Shanti layout so the system viewer follows the top bar/settings selection** (`bd` for phonetic and most fixed layouts, `bd(probhat)` for Probhat), re-advertised by the engine whenever the store's active layout changes; and normalize keyvals to the US basis in the IBus shell via libxkbcommon before calling `shanti_core_key_event`, leaving pass-through to forward the original event. |
 
 | 2026-11-29 | The libibus shell is Rust with a hand-written FFI, not a pure-Rust IBus crate | `ibus-engine` 0.3.1 has no `RegisterComponent`, no engine properties and no layout re-advert, hardcodes `/org/freedesktop/IBus/Engine/1` and needs rustc 1.99.1+; `ibus` 0.2.0 is abandoned. The C++ shell already used only ~20 libibus/GLib/xkbcommon calls, so `crates/shanti-ibus/src/ffi.rs` declares exactly those and keeps `unsafe` confined. This preserves dynamic component registration (required because a Flatpak cannot write `/usr/share/ibus/component`), the layout advert and `--ibus` mode. |
+| 2026-11-29 | Flatpak is the only build/install path; portable scripts are deleted | User direction: drop non-Flatpak support and make the source build produce a Flatpak. `tools/build.sh` now wraps `flatpak-builder` and emits `dist/shanti-ibus-<arch>.flatpak`; `tools/install.sh`, `tools/uninstall.sh` and `tools/portable/` are removed. This retires the uninstall-allowlist compatibility contract, so legacy user-local installs must be removed manually. CI/release keep direct `flatpak-builder` commands plus a `tools/build.sh --help` guard. |
 
 *Update this log — with a commit — every time a pending row is resolved.*
 
