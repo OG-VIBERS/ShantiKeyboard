@@ -252,6 +252,7 @@ Through phase 1, upstream-merge semantics stay mostly intact except `src/shared/
 
 | 2026-11-29 | The libibus shell is Rust with a hand-written FFI, not a pure-Rust IBus crate | `ibus-engine` 0.3.1 has no `RegisterComponent`, no engine properties and no layout re-advert, hardcodes `/org/freedesktop/IBus/Engine/1` and needs rustc 1.99.1+; `ibus` 0.2.0 is abandoned. The C++ shell already used only ~20 libibus/GLib/xkbcommon calls, so `crates/shanti-ibus/src/ffi.rs` declares exactly those and keeps `unsafe` confined. This preserves dynamic component registration (required because a Flatpak cannot write `/usr/share/ibus/component`), the layout advert and `--ibus` mode. |
 | 2026-11-29 | Flatpak is the only build/install path; portable scripts are deleted | User direction: drop non-Flatpak support and make the source build produce a Flatpak. `tools/build.sh` now wraps `flatpak-builder` and emits `dist/shanti-ibus-<arch>.flatpak`; `tools/install.sh`, `tools/uninstall.sh` and `tools/portable/` are removed. This retires the uninstall-allowlist compatibility contract, so legacy user-local installs must be removed manually. CI/release keep direct `flatpak-builder` commands plus a `tools/build.sh --help` guard. |
+| 2026-11-29 | The IBus component advertises `us`, not `bd` | Advertising `bd` (or `bd(probhat)`) made GNOME switch to the host Bangla/Jatiya XKB source after a few correctly transliterated keys. Shanti does its own transliteration, so the host layout must stay neutral; the exact per-layout view remains the app's View Layout. This supersedes the earlier `bd`/`probhat` mapping. |
 
 *Update this log — with a commit — every time a pending row is resolved.*
 
@@ -298,18 +299,19 @@ Shanti key map can never appear in GNOME's own viewer. The exact view stays in
 the app (top bar → **View Layout**), which already renders the active layout.
 
 **Layout → XKB mapping** (verified against `xkeyboard-config` in
-`org.gnome.Sdk//51`; `bd` is the layout, `probhat` is a *variant* of `bd` —
-`symbols/bd` has `xkb_symbols "probhat"`, `evdev.lst:326`):
+`org.gnome.Sdk//51`): every Shanti layout advertises `us`. Advertising `bd`
+made GNOME switch to the host Bangla/Jatiya source after a few keys; Shanti
+transliterates in the engine, so the host layout must stay neutral.
 
 | Active Shanti layout (`info.layout.name`) | Kind | Advertised spec |
 |---|---|---|
-| `Avro Phonetic`, `Khipro` | transliteration | `bd` |
-| `Probhat` | fixed | `bd(probhat)` |
-| `Avro Easy`, `Borno`, `Munir Optima`, `National (Jatiya)`, `UniBijoy` | fixed | `bd` |
-| anything else (user-installed) | — | `bd` |
+| `Avro Phonetic`, `Khipro` | transliteration | `us` |
+| `Probhat` | fixed | `us` |
+| `Avro Easy`, `Borno`, `Munir Optima`, `National (Jatiya)`, `UniBijoy` | fixed | `us` |
+| anything else (user-installed) | — | `us` |
 
-Probhat is a single table row, not a code special case; it is separate only
-because it is the one Shanti layout with an exact XKB counterpart.
+The exact per-layout view is the app's own **View Layout**; GNOME's host
+viewer cannot render a Shanti-specific map from a Flatpak.
 
 **Implementation.**
 1. `crates/shanti-core` — `pub fn xkb_spec_for_name(name: &str) -> &'static str`

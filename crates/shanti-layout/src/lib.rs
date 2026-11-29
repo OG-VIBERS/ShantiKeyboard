@@ -219,18 +219,10 @@ pub fn decode_image(image: &str) -> Vec<u8> {
 
 /// The XKB layout name advertised to the desktop shell for a Shanti layout.
 ///
-/// GNOME's "Show Keyboard Layout" resolves the IBus engine's `layout` field
-/// against the host's XKB data, so the engine must advertise a name that
-/// really exists. `xkeyboard-config` ships the Bangla layout `bd` with a
-/// single variant, `probhat`; every other Shanti layout has no XKB
-/// counterpart and falls back to plain `bd`.
-///
-/// This is a name-keyed table, not a per-kind rule: `Probhat` is the only
-/// entry that is not the default, and it is a data row rather than a special
-/// case in the engine.
-pub fn xkb_spec_for_name(name: &str) -> &'static str {
-    match name {
-        "Probhat" => "bd(probhat)",
-        _ => "bd",
-    }
+/// The host layout must stay neutral (`us`): advertising `bd` makes GNOME
+/// switch to the Bangla/Jatiya XKB source after a few keys. Shanti does its
+/// own transliteration, and the exact per-layout view is the app's View
+/// Layout.
+pub fn xkb_spec_for_name(_name: &str) -> &'static str {
+    "us"
 }

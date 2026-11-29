@@ -14,7 +14,8 @@ pub fn version() -> String {
     std::env::var("SHANTI_VERSION").unwrap_or_else(|_| env!("CARGO_PKG_VERSION").to_string())
 }
 
-/// The XKB spec for the active Shanti layout, e.g. "bd" or "bd(probhat)".
+/// The XKB spec for the active Shanti layout. Shanti transliterates in the
+/// engine, so the host layout stays neutral (`us`).
 pub fn active_layout_spec() -> String {
     let config = Config::load_file(&shanti_paths::settings_file()).unwrap_or_default();
     let name = config.get_string("layout/name", "Avro Phonetic");

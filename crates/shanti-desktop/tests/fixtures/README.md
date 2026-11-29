@@ -22,8 +22,8 @@ level**, ends each element with `\n`, and emits the Bengali glyph `অ` as raw
 UTF-8. Do not hand-edit these files; regenerate with the SDK program used for
 `crates/shanti-config`'s Qt fixture if the C++ writer ever changes.
 
-**Deliberate divergence (2026-11-29):** the `<layout>` value is `bd`, not the
-Qt writer's `default`. `default` is not an XKB layout, so GNOME's
-"Show Keyboard Layout" fell back to the previously active source; the engine
-now advertises a real Bangla spec (`bd`, or `bd(probhat)` for Probhat). The
-rest of the file stays byte-identical to the Qt capture.
+**Deliberate divergence (2026-11-29):** the `<layout>` value is `us`, not the
+Qt writer's `default`. `default` is not an XKB layout, and advertising `bd`
+made GNOME switch to the Bangla/Jatiya host source after a few keys. Shanti
+transliterates in the engine, so the host layout stays neutral. The rest of
+the file stays byte-identical to the Qt capture.

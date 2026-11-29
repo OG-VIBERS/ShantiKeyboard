@@ -1,24 +1,18 @@
 //! Shanti layout name → XKB layout spec.
 //!
-//! GNOME's "Show Keyboard Layout" resolves the IBus engine's `layout` field
-//! against the host's XKB data, so the engine must advertise a name that
-//! really exists — the inherited `"default"` is not a layout, which is why the
-//! viewer kept showing the previously active source.
+//! The IBus component's `layout` field tells GNOME which XKB layout the
+//! engine expects. Advertising `bd` (Bangla) makes GNOME switch the host
+//! source to Bangla/Jatiya after a few keys, so Shanti stops receiving them.
+//! Shanti performs its own transliteration, so the host layout must stay
+//! neutral: every Shanti layout advertises `us`.
 //!
-//! `xkeyboard-config` ships the Bangla layout `bd` with a single variant,
-//! `probhat` (`symbols/bd` has `xkb_symbols "probhat"`). Every other Shanti
-//! layout has no XKB counterpart, so it falls back to plain `bd`.
-//!
-//! This is a name-keyed table, not a per-kind rule: `Probhat` is the only row
-//! that is not the default, and it is data rather than a special case in the
-//! engine.
+//! The exact per-layout keyboard view remains the app's own View Layout,
+//! which renders `data/<Layout>.json`; GNOME's host viewer cannot show a
+//! Shanti-specific map from a Flatpak.
 
 /// The XKB layout spec to advertise for a Shanti layout name.
-pub fn xkb_spec_for_name(name: &str) -> &'static str {
-    match name {
-        "Probhat" => "bd(probhat)",
-        _ => "bd",
-    }
+pub fn xkb_spec_for_name(_name: &str) -> &'static str {
+    "us"
 }
 
 #[cfg(test)]
@@ -27,29 +21,28 @@ mod tests {
 
     /// The eight layouts shipped under `data/`, as `info.layout.name` reports
     /// them.
-    const SHIPPED: &[(&str, &str)] = &[
-        ("Avro Phonetic", "bd"),
-        ("Khipro", "bd"),
-        ("Probhat", "bd(probhat)"),
-        ("Avro Easy", "bd"),
-        ("Borno", "bd"),
-        ("Munir Optima", "bd"),
-        ("National (Jatiya)", "bd"),
-        ("UniBijoy", "bd"),
+    const SHIPPED: &[&str] = &[
+        "Avro Phonetic",
+        "Khipro",
+        "Probhat",
+        "Avro Easy",
+        "Borno",
+        "Munir Optima",
+        "National (Jatiya)",
+        "UniBijoy",
     ];
 
     #[test]
-    fn shipped_layouts_map_to_real_xkb_specs() {
-        for (name, expected) in SHIPPED {
-            assert_eq!(xkb_spec_for_name(name), *expected, "layout {name}");
+    fn shipped_layouts_advertise_a_neutral_host_layout() {
+        for name in SHIPPED {
+            assert_eq!(xkb_spec_for_name(name), "us", "layout {name}");
         }
     }
 
     #[test]
-    fn unknown_and_empty_names_fall_back_to_bangla() {
-        assert_eq!(xkb_spec_for_name(""), "bd");
-        assert_eq!(xkb_spec_for_name("My Custom Layout"), "bd");
-        // Case matters: the table is keyed by the stored name.
-        assert_eq!(xkb_spec_for_name("probhat"), "bd");
+    fn unknown_and_empty_names_stay_neutral() {
+        assert_eq!(xkb_spec_for_name(""), "us");
+        assert_eq!(xkb_spec_for_name("My Custom Layout"), "us");
+        assert_eq!(xkb_spec_for_name("probhat"), "us");
     }
 }
