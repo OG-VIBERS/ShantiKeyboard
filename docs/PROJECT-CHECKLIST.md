@@ -39,16 +39,17 @@ This checklist distinguishes repository implementation, CI evidence, real-deskto
 - [ ] Verify cleanup before/after Flatpak removal and confirm unrelated user files remain untouched.
 - [ ] Decide whether the Flatpak's host-integration permissions are appropriately scoped after real-session testing.
 - [x] CI installs each Flatpak bundle, checks its app/runtime metadata, and launches the GUI offscreen for version and bundled-data checks.
-- [x] Enable GitHub Pages workflow publishing, store the repository signing key as an Actions secret, and add tag-triggered OSTree publishing. The remote becomes available after this workflow is pushed and a tagged deployment succeeds.
+- [x] Enable GitHub Pages workflow publishing, store the repository signing key as an Actions secret, and add tag-triggered OSTree publishing. The remote becomes available after this workflow is pushed and a tagged deployment succeeds. (Done in the previous repository; Pages is enabled on the new repository, and the first tagged deployment there waits for `FLATPAK_REPO_SIGNING_KEY`.)
 
 ## 4. Current CI evidence
 
-Latest release: `shanti-alpha.1.5` (commit `0771e01`, 2026-11-29).
+Latest release: `shanti-alpha.1.5` (commit `0771e01`, 2026-11-29, published from the previous repository before the move).
 
 - [x] CI builds the GNOME IBus Flatpak for x86_64 and aarch64 on every push.
 - [x] CI smoke-tests each bundle (app/runtime metadata, `--version`, `--check-data`).
-- [x] Release workflow built and published both IBus bundles with checksums and provenance attestations; the `shanti-ibus.flatpakref` endpoint is live.
-- [x] Local GNOME 51 SDK verification (2026-11-29): `cargo fmt --check`, `cargo test` and `cargo clippy --all-targets -- -D warnings` pass for the `shanti-*` crates.
+- [x] CI passed on the new canonical repository for both architectures (run 2026-11-30) after the move.
+- [x] The release workflow built and published both IBus bundles with checksums and provenance attestations in the previous repository.
+- [x] Local GNOME 51 SDK verification (2026-11-30): the full production Flatpak build ran `cargo fmt --check`, `cargo test` and `cargo clippy --all-targets -- -D warnings` for every `shanti-*` crate, built both binaries in release mode, and the resulting bundle passed the CI smoke checks.
 - [ ] Real Bengali input and host-integration recovery are not covered by CI.
 
 These statuses describe the runs observed on the review date. Check the [Actions page](https://github.com/OG-VIBERS/ShantiKeyboard/actions) for newer results.
