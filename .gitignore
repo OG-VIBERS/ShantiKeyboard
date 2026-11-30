@@ -147,8 +147,9 @@ fabric.properties
 
 target
 
-# Local plan-execution scratch
+# Local plan-execution and editor scratch
 .superpowers/
+.kilo/
 
 *~
 *.DS_Store
