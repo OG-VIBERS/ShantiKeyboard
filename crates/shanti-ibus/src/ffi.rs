@@ -107,6 +107,11 @@ extern "C" {
         text: *mut c_void,
         visible: gboolean,
     );
+    pub fn ibus_engine_update_lookup_table(
+        engine: *mut c_void,
+        lookup_table: *mut c_void,
+        visible: gboolean,
+    );
     pub fn ibus_engine_hide_preedit_text(engine: *mut c_void);
     pub fn ibus_engine_hide_auxiliary_text(engine: *mut c_void);
     pub fn ibus_engine_hide_lookup_table(engine: *mut c_void);

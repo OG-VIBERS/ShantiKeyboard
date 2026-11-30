@@ -37,6 +37,13 @@ pub fn lookup_table(engine: *mut std::ffi::c_void, table: &mut LookupTable, core
 
     table.set_orientation(core.candidates_horizontal());
     table.set_cursor_pos(core.selection() as i32);
+    // Push the populated table to the IBus panel. Without this the candidates
+    // are built but never displayed (the upstream shell did this via
+    // `ibus_engine_update_lookup_table_fast` inside its preedit update).
+    // SAFETY: `engine` and `table` are live for the duration of the call.
+    unsafe {
+        ffi::ibus_engine_update_lookup_table(engine, table.as_ptr(), 1);
+    }
     preedit(engine, core);
 }
 

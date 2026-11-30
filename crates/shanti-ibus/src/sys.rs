@@ -45,6 +45,10 @@ impl LookupTable {
         unsafe { ffi::ibus_lookup_table_clear(self.0) }
     }
 
+    pub fn as_ptr(&self) -> *mut std::ffi::c_void {
+        self.0
+    }
+
     pub fn append(&mut self, text: &str) {
         let text = Text::new(text);
         // SAFETY: both pointers are live for the duration of the call.
