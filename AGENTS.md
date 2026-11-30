@@ -8,7 +8,8 @@ GNOME 51 runtime. Windows and macOS are out of scope. Fcitx-specific code and
 workflows live on the separate `fcitx-support` branch.
 
 Development happens on `develop`, which is the only branch. Release tags match
-`shanti-alpha.*`.
+`shanti-alpha.*`. The canonical repository is
+<https://github.com/OG-VIBERS/ShantiKeyboard>.
 
 ## Repository map
 

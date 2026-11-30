@@ -58,6 +58,21 @@ modules:
       - cargo fmt --check --manifest-path crates/shanti-layout/Cargo.toml
       - cargo test --locked --manifest-path crates/shanti-layout/Cargo.toml
       - cargo clippy --locked --manifest-path crates/shanti-layout/Cargo.toml --all-targets -- -D warnings
+      - cargo fmt --check --manifest-path crates/shanti-core/Cargo.toml
+      - cargo test --locked --manifest-path crates/shanti-core/Cargo.toml
+      - cargo clippy --locked --manifest-path crates/shanti-core/Cargo.toml --all-targets -- -D warnings
+      - cargo fmt --check --manifest-path crates/shanti-desktop/Cargo.toml
+      - cargo test --locked --manifest-path crates/shanti-desktop/Cargo.toml
+      - cargo clippy --locked --manifest-path crates/shanti-desktop/Cargo.toml --all-targets -- -D warnings
+      - cargo fmt --check --manifest-path crates/shanti-config/Cargo.toml
+      - cargo test --locked --manifest-path crates/shanti-config/Cargo.toml
+      - cargo clippy --locked --manifest-path crates/shanti-config/Cargo.toml --all-targets -- -D warnings
+      - cargo fmt --check --manifest-path crates/shanti-paths/Cargo.toml
+      - cargo test --locked --manifest-path crates/shanti-paths/Cargo.toml
+      - cargo clippy --locked --manifest-path crates/shanti-paths/Cargo.toml --all-targets -- -D warnings
+      - cargo fmt --check --manifest-path crates/shanti-keysyms/Cargo.toml
+      - cargo test --locked --manifest-path crates/shanti-keysyms/Cargo.toml
+      - cargo clippy --locked --manifest-path crates/shanti-keysyms/Cargo.toml --all-targets -- -D warnings
       # Build the GTK GUI via cargo and install as `shanti-gui` (binary-name contract).
       - SHANTI_VERSION="$(cat version.txt)" cargo build --locked --release --manifest-path crates/shanti-gui/Cargo.toml
       - install -Dm755 /run/build/shanti-keyboard/cargo-target/release/shanti-gui-rust /app/bin/shanti-gui

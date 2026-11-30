@@ -63,7 +63,7 @@ These statuses describe the runs observed on the review date. Check the [Actions
 - [x] Publish the first Shanti GitHub Release.
 - [x] Publish the Flatpak through a hosted OSTree repository before describing remote/`.flatpakref` installation as available.
 
-**Current distribution state:** the signed OSTree repository and install descriptors are published at `https://og-vibers.github.io/ShantiKeyboard/`; `shanti-alpha.1.5` is a published prerelease with both bundles, checksums and attestations. `release-tag.txt` contains the next release tag; `version.txt` remains the inherited upstream project version.
+**Current distribution state:** the project now lives at `https://github.com/OG-VIBERS/ShantiKeyboard`. The signed OSTree repository and install descriptors will be published at `https://og-vibers.github.io/ShantiKeyboard/` once the `FLATPAK_REPO_SIGNING_KEY` Actions secret is configured on the new repository; Flatpak bundles are attached to `shanti-alpha.*` releases. `release-tag.txt` contains the next release tag; `version.txt` remains the inherited upstream project version.
 
 ## 6. Documentation
 
