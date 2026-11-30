@@ -106,12 +106,12 @@ from its `.flatpakref` and receive updates automatically:
 
 [source,bash]
 ----
-flatpak install --user https://hasanmuammar.github.io/Shanti-Keyboard/shanti-ibus.flatpakref
+flatpak install --user https://og-vibers.github.io/ShantiKeyboard/shanti-ibus.flatpakref
 ----
 
 You can also download an architecture-specific IBus bundle
 (`shanti-ibus-x86_64.flatpak` or `shanti-ibus-aarch64.flatpak`) from the
-link:https://github.com/hasanmuammar/Shanti-Keyboard/releases[GitHub Releases]
+link:https://github.com/OG-VIBERS/ShantiKeyboard/releases[GitHub Releases]
 page and install it directly:
 
 [source,bash]

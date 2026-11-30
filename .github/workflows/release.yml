@@ -52,7 +52,7 @@ jobs:
             build-dir tools/flatpak/shanti-ibus.yml
           flatpak build-bundle \
             --arch="$FLATPAK_ARCH" \
-            --repo-url=https://hasanmuammar.github.io/Shanti-Keyboard/repo/ \
+            --repo-url=https://og-vibers.github.io/ShantiKeyboard/repo/ \
             --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo \
             --gpg-keys=tools/flatpak/shanti-ibus-repo-signing-key.asc \
             flatpak-repo "shanti-ibus-${FLATPAK_ARCH}.flatpak" \
@@ -90,6 +90,21 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - name: Check signing key availability
+        id: signing
+        env:
+          KEY: ${{ secrets.FLATPAK_REPO_SIGNING_KEY }}
+        run: |
+          # A fork or a freshly moved repository may not carry the release
+          # signing secret yet. Publish the OSTree repository only when it is
+          # configured; the bundles are still built and released below.
+          if [ -n "$KEY" ]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::FLATPAK_REPO_SIGNING_KEY is not configured; skipping OSTree repository publishing."
+          fi
+
       - name: Checkout source
         uses: actions/checkout@v5
 
@@ -101,11 +116,13 @@ jobs:
           path: bundles
 
       - name: Install repository tools
+        if: steps.signing.outputs.available == 'true'
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y flatpak ostree gnupg
 
       - name: Assemble and sign OSTree repository
+        if: steps.signing.outputs.available == 'true'
         env:
           FLATPAK_REPO_SIGNING_KEY: ${{ secrets.FLATPAK_REPO_SIGNING_KEY }}
         run: |
@@ -148,13 +165,13 @@ jobs:
             --title="Shanti Keyboard (IBus)" \
             --comment="GNOME IBus Flatpak for Shanti Keyboard" \
             --description="Shanti Keyboard Bengali input method for GNOME IBus." \
-            --homepage="https://github.com/hasanmuammar/Shanti-Keyboard" \
+            --homepage="https://github.com/OG-VIBERS/ShantiKeyboard" \
             --default-branch=stable \
             --collection-id=org.shanti.ShantiIbus \
             --deploy-collection-id \
             site/repo
 
-          repo_url="https://hasanmuammar.github.io/Shanti-Keyboard/repo/"
+          repo_url="https://og-vibers.github.io/ShantiKeyboard/repo/"
           gpg_key="$(gpg --batch --export "$signing_key" | base64 --wrap=0)"
           sed \
             -e "s|@FLATPAK_REPO_URL@|$repo_url|g" \
@@ -173,18 +190,22 @@ jobs:
           fi
 
       - name: Configure GitHub Pages
+        if: steps.signing.outputs.available == 'true'
         uses: actions/configure-pages@v5
 
       - name: Upload OSTree repository site
+        if: steps.signing.outputs.available == 'true'
         uses: actions/upload-pages-artifact@v4
         with:
           path: site
 
       - name: Deploy OSTree repository
+        if: steps.signing.outputs.available == 'true'
         id: deployment
         uses: actions/deploy-pages@v4
 
       - name: Upload repository install descriptors
+        if: steps.signing.outputs.available == 'true'
         uses: actions/upload-artifact@v5
         with:
           name: flatpak-install-files
@@ -194,7 +215,9 @@ jobs:
           if-no-files-found: error
 
   release:
-    needs: [build-flatpak, publish-flatpak-repo]
+    # Bundles are still released when OSTree publishing is skipped (for
+    # example on a fresh fork before the signing secret is configured).
+    needs: build-flatpak
     runs-on: ubuntu-22.04
     permissions:
       contents: write

@@ -38,8 +38,7 @@ pub fn build_component(layout: &str) -> *mut std::ffi::c_void {
     let version = CString::new(version()).unwrap();
     let license = CString::new("GPL 3").unwrap();
     let author = CString::new("See AboutBox").unwrap();
-    let homepage =
-        CString::new("https://github.com/hasanmuammar/OpenBangla-Keyboard-Shanti").unwrap();
+    let homepage = CString::new("https://github.com/OG-VIBERS/ShantiKeyboard").unwrap();
     let command = CString::new(engine_command).unwrap();
     let textdomain = CString::new("shanti-keyboard").unwrap();
 

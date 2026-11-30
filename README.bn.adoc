@@ -23,7 +23,7 @@ Shanti Keyboard হলো [OpenBangla Keyboard](https://github.com/OpenBangla/Op
 * Current release-গুলো Flatpak-only; source checkout থেকে `bash tools/build.sh` দিয়ে Flatpak bundle তৈরি করুন।
 * Development-এর জন্য `bash tools/build.sh` চালান।
 
-Release: https://github.com/hasanmuammar/OpenBangla-Keyboard-Shanti/releases
+Release: https://github.com/OG-VIBERS/ShantiKeyboard/releases
 
 == এই fork-এর বৈশিষ্ট্য
 

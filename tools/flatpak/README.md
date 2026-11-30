@@ -3,7 +3,7 @@
 Shanti Keyboard is distributed as an IBus Flatpak for GNOME. The direct
 release bundles are named `shanti-ibus-x86_64.flatpak` for Intel/AMD and
 `shanti-ibus-aarch64.flatpak` for ARM64. Download them from the
-[GitHub Releases](https://github.com/hasanmuammar/Shanti-Keyboard/releases)
+[GitHub Releases](https://github.com/OG-VIBERS/ShantiKeyboard/releases)
 page.
 
 ## GTK rewrite development environment
@@ -43,7 +43,7 @@ from the Shanti repository:
 
 ```sh
 flatpak install --user \
-  https://hasanmuammar.github.io/Shanti-Keyboard/shanti-ibus.flatpakref
+  https://og-vibers.github.io/ShantiKeyboard/shanti-ibus.flatpakref
 ```
 
 The repository serves signed app refs and points to Flathub for the GNOME
@@ -142,8 +142,8 @@ aarch64 and uploads downloadable artifacts named
 `gh` using the run ID:
 
 ```sh
-gh -R hasanmuammar/OpenBangla-Keyboard-Shanti run list --branch develop
-gh -R hasanmuammar/OpenBangla-Keyboard-Shanti run download <run-id> \
+gh -R OG-VIBERS/ShantiKeyboard run list --branch develop
+gh -R OG-VIBERS/ShantiKeyboard run download <run-id> \
   -n shanti-ibus-flatpak-x86_64 -D /tmp/shanti-flatpak-test
 flatpak install --user --reinstall /tmp/shanti-flatpak-test/shanti-ibus-x86_64.flatpak
 ```

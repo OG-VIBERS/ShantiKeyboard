@@ -1,10 +1,10 @@
 {
   "updates": {
     "linux": {
-      "open-url": "https://github.com/hasanmuammar/OpenBangla-Keyboard-Shanti/releases",
+      "open-url": "https://github.com/OG-VIBERS/ShantiKeyboard/releases",
       "latest-version": "3.0.0",
-      "download-url": "https://github.com/hasanmuammar/OpenBangla-Keyboard-Shanti/releases/latest",
-      "changelog": "https://github.com/hasanmuammar/OpenBangla-Keyboard-Shanti/blob/develop/CHANGELOG.md"
+      "download-url": "https://github.com/OG-VIBERS/ShantiKeyboard/releases/latest",
+      "changelog": "https://github.com/OG-VIBERS/ShantiKeyboard/blob/develop/CHANGELOG.md"
     }
   }
 }

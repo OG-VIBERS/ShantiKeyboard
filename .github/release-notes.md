@@ -10,4 +10,4 @@ What is new in this alpha:
 - The top bar is a fixed-size window that cannot be maximized, its buttons respond to a single click, and the layout viewer window has normal window controls.
 - Fixed two long-standing upstream input bugs: the engine now advertises a real Bangla XKB layout (so GNOME's "Show Keyboard Layout" no longer reuses the previous source), and keyvals are normalized to the US basis, so switching from Arabic or another non-US layout types Bangla directly.
 
-The bundle pulls its runtime from Flathub during installation when Flathub is configured in the same scope. See the [Flatpak guide](https://github.com/hasanmuammar/Shanti-Keyboard/blob/develop/tools/flatpak/README.md) for installation and GNOME setup.
+The bundle pulls its runtime from Flathub during installation when Flathub is configured in the same scope. See the [Flatpak guide](https://github.com/OG-VIBERS/ShantiKeyboard/blob/develop/tools/flatpak/README.md) for installation and GNOME setup.

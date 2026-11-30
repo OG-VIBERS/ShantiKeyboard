@@ -8,7 +8,7 @@ Shanti Keyboard is a Linux-focused fork of [OpenBangla Keyboard](https://github.
 
 The primary target is GNOME with IBus, distributed as the `org.shanti.ShantiIbus` Flatpak. Other Linux desktops may work, but compatibility should be treated as unverified unless supported by a documented test.
 
-The GNOME IBus app `org.shanti.ShantiIbus` is distributed as an architecture-specific Flatpak bundle through [GitHub Releases](https://github.com/hasanmuammar/OpenBangla-Keyboard-Shanti/releases). See the [Flatpak guide](../../tools/flatpak/README.md).
+The GNOME IBus app `org.shanti.ShantiIbus` is distributed as an architecture-specific Flatpak bundle through [GitHub Releases](https://github.com/OG-VIBERS/ShantiKeyboard/releases). See the [Flatpak guide](../../tools/flatpak/README.md).
 
 ## Project priorities
 
@@ -49,5 +49,5 @@ The GNOME IBus app `org.shanti.ShantiIbus` is distributed as an architecture-spe
 
 ## Project links
 
-- [Shanti source repository](https://github.com/hasanmuammar/OpenBangla-Keyboard-Shanti)
+- [Shanti source repository](https://github.com/OG-VIBERS/ShantiKeyboard)
 - [Upstream OpenBangla Keyboard](https://github.com/OpenBangla/OpenBangla-Keyboard)

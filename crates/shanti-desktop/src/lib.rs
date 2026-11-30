@@ -87,7 +87,7 @@ pub fn component_xml(launcher: &Path, version: &str) -> String {
          \x20   <version>{}</version>\n\
          \x20   <author>Shanti</author>\n\
          \x20   <license>GPL-3.0-or-later</license>\n\
-         \x20   <homepage>https://github.com/hasanmuammar/Shanti-Keyboard-Shanti</homepage>\n\
+         \x20   <homepage>https://github.com/OG-VIBERS/ShantiKeyboard</homepage>\n\
          \x20   <textdomain>shanti-keyboard</textdomain>\n\
          \x20   <engines>\n\
          \x20       <engine>\n\

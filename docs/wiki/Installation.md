@@ -2,12 +2,12 @@
 
 Flatpak bundles (`shanti-ibus-x86_64.flatpak` / `shanti-ibus-aarch64.flatpak`)
 are the primary distribution format. Download them from
-[GitHub Releases](https://github.com/hasanmuammar/OpenBangla-Keyboard-Shanti/releases),
+[GitHub Releases](https://github.com/OG-VIBERS/ShantiKeyboard/releases),
 or install from the signed hosted repository to receive updates:
 
 ```bash
 flatpak install --user \
-  https://hasanmuammar.github.io/Shanti-Keyboard/shanti-ibus.flatpakref
+  https://og-vibers.github.io/ShantiKeyboard/shanti-ibus.flatpakref
 ```
 
 ## GNOME: IBus Flatpak (recommended)

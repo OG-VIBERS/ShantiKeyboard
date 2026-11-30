@@ -51,7 +51,7 @@ Latest release: `shanti-alpha.1.5` (commit `0771e01`, 2026-11-29).
 - [x] Local GNOME 51 SDK verification (2026-11-29): `cargo fmt --check`, `cargo test` and `cargo clippy --all-targets -- -D warnings` pass for the `shanti-*` crates.
 - [ ] Real Bengali input and host-integration recovery are not covered by CI.
 
-These statuses describe the runs observed on the review date. Check the [Actions page](https://github.com/hasanmuammar/OpenBangla-Keyboard-Shanti/actions) for newer results.
+These statuses describe the runs observed on the review date. Check the [Actions page](https://github.com/OG-VIBERS/ShantiKeyboard/actions) for newer results.
 
 ## 5. Release and distribution
 
@@ -63,7 +63,7 @@ These statuses describe the runs observed on the review date. Check the [Actions
 - [x] Publish the first Shanti GitHub Release.
 - [x] Publish the Flatpak through a hosted OSTree repository before describing remote/`.flatpakref` installation as available.
 
-**Current distribution state:** the signed OSTree repository and install descriptors are published at `https://hasanmuammar.github.io/Shanti-Keyboard/`; `shanti-alpha.1.5` is a published prerelease with both bundles, checksums and attestations. `release-tag.txt` contains the next release tag; `version.txt` remains the inherited upstream project version.
+**Current distribution state:** the signed OSTree repository and install descriptors are published at `https://og-vibers.github.io/ShantiKeyboard/`; `shanti-alpha.1.5` is a published prerelease with both bundles, checksums and attestations. `release-tag.txt` contains the next release tag; `version.txt` remains the inherited upstream project version.
 
 ## 6. Documentation
 

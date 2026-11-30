@@ -14,9 +14,9 @@
         </p>
     </description>
     <project_license>GPL-3.0+</project_license>
-    <url type="homepage">https://github.com/hasanmuammar/OpenBangla-Keyboard-Shanti</url>
-    <url type="bugtracker">https://github.com/hasanmuammar/OpenBangla-Keyboard-Shanti/issues</url>
-    <icon type="remote" width="48" height="48">https://raw.githubusercontent.com/hasanmuammar/OpenBangla-Keyboard-Shanti/develop/data/48.png</icon>
+    <url type="homepage">https://github.com/OG-VIBERS/ShantiKeyboard</url>
+    <url type="bugtracker">https://github.com/OG-VIBERS/ShantiKeyboard/issues</url>
+    <icon type="remote" width="48" height="48">https://raw.githubusercontent.com/OG-VIBERS/ShantiKeyboard/develop/data/48.png</icon>
     <releases>
         <release version="shanti-alpha.1.4" date="2026-10-21"/>
     </releases>
