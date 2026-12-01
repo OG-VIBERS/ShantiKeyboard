@@ -16,7 +16,7 @@ This checklist distinguishes repository implementation, CI evidence, real-deskto
 
 ## 2. Flatpak build and runtime
 
-- [x] Publish a Shanti alpha release and test the Flatpak bundle against the actual release assets. `shanti-alpha.1.5` is published with x86_64/aarch64 IBus bundles, checksums and attestations.
+- [x] Publish a Shanti alpha release and test the Flatpak bundle against the actual release assets. `shanti-alpha.1.6` is published from the canonical repository with x86_64/aarch64 IBus bundles, checksums and attestations.
 - [ ] Test installation and removal on real x86_64 and aarch64 systems.
 - [ ] Test actual Bengali input through IBus on GNOME.
 - [ ] Test custom absolute `XDG_DATA_HOME` end-to-end for IBus on GNOME.
@@ -39,16 +39,17 @@ This checklist distinguishes repository implementation, CI evidence, real-deskto
 - [ ] Verify cleanup before/after Flatpak removal and confirm unrelated user files remain untouched.
 - [ ] Decide whether the Flatpak's host-integration permissions are appropriately scoped after real-session testing.
 - [x] CI installs each Flatpak bundle, checks its app/runtime metadata, and launches the GUI offscreen for version and bundled-data checks.
-- [x] Enable GitHub Pages workflow publishing, store the repository signing key as an Actions secret, and add tag-triggered OSTree publishing. The remote becomes available after this workflow is pushed and a tagged deployment succeeds. (Done in the previous repository; Pages is enabled on the new repository, and the first tagged deployment there waits for `FLATPAK_REPO_SIGNING_KEY`.)
+- [x] Enable GitHub Pages workflow publishing, store the repository signing key as an Actions secret, and add tag-triggered OSTree publishing. The remote becomes available after this workflow is pushed and a tagged deployment succeeds. (Completed on the new canonical repository with `shanti-alpha.1.6`.)
 
 ## 4. Current CI evidence
 
-Latest release: `shanti-alpha.1.5` (commit `0771e01`, 2026-11-29, published from the previous repository before the move).
+Latest release: `shanti-alpha.1.6` (2026-11-30, first release published from the canonical repository).
 
 - [x] CI builds the GNOME IBus Flatpak for x86_64 and aarch64 on every push.
 - [x] CI smoke-tests each bundle (app/runtime metadata, `--version`, `--check-data`).
 - [x] CI passed on the new canonical repository for both architectures (run 2026-11-30) after the move.
-- [x] The release workflow built and published both IBus bundles with checksums and provenance attestations in the previous repository.
+- [x] The release workflow published both IBus bundles with checksums and provenance attestations, deployed the signed OSTree repository to GitHub Pages, and attached the bundles to the `shanti-alpha.1.6` prerelease.
+- [x] End-to-end install from `https://og-vibers.github.io/ShantiKeyboard/shanti-ibus.flatpakref` succeeded, and the installed app passed `--version` and `--check-data`.
 - [x] Local GNOME 51 SDK verification (2026-11-30): the full production Flatpak build ran `cargo fmt --check`, `cargo test` and `cargo clippy --all-targets -- -D warnings` for every `shanti-*` crate, built both binaries in release mode, and the resulting bundle passed the CI smoke checks.
 - [ ] Real Bengali input and host-integration recovery are not covered by CI.
 
@@ -64,13 +65,13 @@ These statuses describe the runs observed on the review date. Check the [Actions
 - [x] Publish the first Shanti GitHub Release.
 - [x] Publish the Flatpak through a hosted OSTree repository before describing remote/`.flatpakref` installation as available.
 
-**Current distribution state:** the project now lives at `https://github.com/OG-VIBERS/ShantiKeyboard`. The signed OSTree repository and install descriptors will be published at `https://og-vibers.github.io/ShantiKeyboard/` once the `FLATPAK_REPO_SIGNING_KEY` Actions secret is configured on the new repository; Flatpak bundles are attached to `shanti-alpha.*` releases. `release-tag.txt` contains the next release tag; `version.txt` remains the inherited upstream project version.
+**Current distribution state:** the project lives at `https://github.com/OG-VIBERS/ShantiKeyboard`, and `shanti-alpha.1.6` is the first release from it. The signed OSTree repository and install descriptors are published at `https://og-vibers.github.io/ShantiKeyboard/`; the `FLATPAK_REPO_SIGNING_KEY` Actions secret holds the private half of the new repository key whose public half is committed at `tools/flatpak/shanti-ibus-repo-signing-key.asc`. Flatpak bundles, checksums and attestations are attached to `shanti-alpha.*` releases. `release-tag.txt` contains the next release tag; `version.txt` remains the inherited upstream project version.
 
 ## 6. Documentation
 
 - [x] English and Bangla README describe the fork.
 - [x] Installation, development, architecture, input-method, troubleshooting and uninstallation guides exist.
-- [x] Flatpak guide documents the new in-app GNOME IBus setup and current publishing limitation.
+- [x] Flatpak guide documents the in-app GNOME IBus setup and hosted repository installs.
 - [x] Documentation distinguishes CI/build evidence from functional desktop verification.
 - [x] A single gap register exists at [`STATUS.md`](STATUS.md).
 - [ ] Re-review documentation whenever the host integration implementation or its permissions change.
