@@ -1,4 +1,8 @@
 # Change Log
+## Unreleased
+
+* **The top bar uses normal Adwaita window decorations now.** It was a frameless `gtk::Window`, so it had square, unshaded edges. The window is decorated again and its titlebar area is a `GtkWindowHandle` holding the buttons: GTK and the window manager draw the theme's rounded corners, border and shadow, the handle provides the usual drag-to-move behaviour, and no headerbar is drawn. The custom move gesture and `crates/shanti-gui/src/top_bar.css` are removed.
+
 ## shanti-alpha.1.7
 
 * **Fixed `flatpak install` failing for clients that already have a `shanti-ibus` remote.** The release workflow exported app commits without the repository collection ID, so a remote still carrying `org.shanti.ShantiIbus` (for example after installing from the pre-move repository) rejected the pull with `Commit has collection ID '' in collection binding metadata, while the remote it came from has collection ID 'org.shanti.ShantiIbus'`. The Flatpak build now passes `--collection-id=org.shanti.ShantiIbus` to `flatpak-builder`; the binding survives bundling, import and repository signing, and was verified against a simulated pre-existing collection-aware remote.
