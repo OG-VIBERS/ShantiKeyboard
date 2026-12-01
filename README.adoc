@@ -1,184 +1,260 @@
 = Shanti Keyboard
 
-**A GNOME/IBus Bangla keyboard for Linux, distributed as a Flatpak.**
+**Bangla (Bengali) input for GNOME on Linux.**
 
 image:https://img.shields.io/badge/platform-Linux-333333?logo=linux&logoColor=white[Linux] image:https://img.shields.io/badge/desktop-GNOME-41CD52?logo=gnome&logoColor=white[GNOME] image:https://img.shields.io/badge/input%20method-IBus-0F6CBD[IBus] image:https://img.shields.io/badge/distribution-Flatpak-064F8C[Flatpak] image:https://img.shields.io/badge/UI-GTK4-41CD52?logo=gnome&logoColor=white[GTK4] image:https://img.shields.io/badge/core-Rust-00599C?logo=rust&logoColor=white[Rust]
 
-Shanti Keyboard is an experimental, Linux-only fork of
-[OpenBangla Keyboard](https://github.com/OpenBangla/OpenBangla-Keyboard). It
-targets **GNOME with IBus** and ships as the `org.shanti.ShantiIbus` Flatpak on
-the GNOME 51 runtime. The upstream `riti` engine and language data are
-**retained**; the C++/Qt5 application and build glue are **rewritten in Rust**
-(GTK4/libadwaita GUI, `shanti-core` engine state machine,
-`shanti-config`/`shanti-paths` settings and paths).
+Shanti Keyboard is a Bangla input method for **GNOME with IBus**. It ships as
+the `org.shanti.ShantiIbus` Flatpak app and provides phonetic and fixed
+keyboard layouts, a candidate window, autocorrect, layout tools and a
+GTK4/libadwaita settings app.
 
-It provides phonetic and fixed Bangla layouts, typing automation,
-dictionary-based suggestions and autocorrect.
+NOTE: Shanti Keyboard is experimental software under active development. Back
+up important data, and report problems in this repository's issue tracker.
 
-[WARNING]
-====
-**EXPERIMENTAL • FORK-SPECIFIC**
+== Features
 
-This is an experimental fork. Some fork-specific installation, packaging and
-integration work is AI-assisted. Regressions, incomplete behaviour and
-Linux-specific integration problems are possible.
+=== Typing
 
-**Do not report problems caused by this fork to the upstream OpenBangla Keyboard
-project.** Report fork-specific bugs, installation failures and integration
-issues in this repository instead.
-====
+* Phonetic (transliteration) input with **Avro Phonetic** and **Khipro**.
+* Fixed layouts: **Avro Easy**, **Borno**, **Munir Optima**, **National
+  (Jatiya)**, **Probhat** and **UniBijoy**.
+* Unicode output by default, with an optional **ANSI (legacy Bijoy)** encoding.
+* Candidate window for phonetic input with dictionary suggestions, horizontal
+  or vertical orientation, optional English suggestions and clickable
+  candidates.
+* **Autocorrect** entries with a live engine preview while you edit them.
+* Smart quotation marks.
 
+=== Fixed-layout automation
 
-== What this fork provides
+Optional switches that control how fixed layouts compose Bangla text:
 
-* **GNOME IBus Flatpak** (`org.shanti.ShantiIbus`) for x86_64 and aarch64.
-* **IBus-only input integration** for GNOME.
-* **User-local Flatpak installation** under the current user's Flatpak scope.
-* **Flatpak-only source builds** through `tools/build.sh`.
-* **GNOME 51 runtime** supplied by Flatpak.
-* **Automatic GNOME IBus integration** from the app's Settings panel.
-* **Legacy-safe upgrades:** data from pre-rebrand releases (openbangla-keyboard paths, `org.openbangla.Shanti.IBus`) is migrated automatically to the new Shanti names on first run.
+* Auto vowel form.
+* Auto chandra position.
+* Old reph.
+* Traditional kar joining.
+* Modern or old kar order.
+* Number pad support.
+* Previous-window suggestions.
 
-== Retained vs rewritten
+=== Layout tools
 
-Shanti keeps the upstream Bangla engine and data, and replaces the C++/Qt5
-application and build glue with Rust. The GNOME IBus Flatpak is the only
-supported distribution.
+* **Layout viewer**: painted keycaps for fixed layouts with Normal and AltGr
+  views, the layout's own reference image for phonetic layouts, and layout
+  details (name, version, developer and comment).
+* **Install a layout**: import Avro Keyboard 5 `.avrolayout` files or Shanti
+  `.json` layouts. Converted layouts are saved to your user layout folder and
+  appear in the layout menu.
 
-[cols="1,2"]
-|===
-|Retained from OpenBangla |Rewritten in Shanti
+=== GNOME integration and controls
 
-|`riti` engine submodule (`src/engine/riti/`)
-|Settings store (`shanti-config`)
-
-|Layouts, dictionary, suffix, regex, autocorrect, font (`data/`)
-|Path/XDG discovery (`shanti-paths`)
-
-|IBus component/engine names and `--ibus` contract
-|Keysym tables (`shanti-keysyms`)
-
-|QSettings INI format and `--version` / `--check-data`
-|Engine state machine (`shanti-core`)
-
-|User-local data migration |Layout model and image decode (`shanti-layout`)
-
-|—
-|Host IBus integration (`shanti-desktop`)
-
-|—
-|GUI (`shanti-gui`, GTK4/libadwaita; replaces the Qt5 frontend)
-
-|—
-|IBus shell (`crates/shanti-ibus`, hand-written libibus FFI)
-|===
-
-Deleted: the Qt5 frontend (`src/frontend/`) and `src/shared/`. Fcitx5 lives on
-the separate `fcitx-support` branch. The full gap register is
-`docs/STATUS.md`.
-
-== Bangla keyboard and input-method features
-
-The Shanti Keyboard codebase is built for Bangla typing on Linux and includes:
-
-* Phonetic Bangla typing, including Avro-style phonetic input.
-* Fixed Bangla keyboard layouts.
-* Unicode-compliant Bengali text input.
-* Typing automation for fixed layouts.
-* Dictionary-based suggestions and autocorrection.
-* A GTK4/libadwaita configuration interface (`shanti-gui`).
-* Linux desktop integration through IBus on GNOME.
-
+* **Top bar**: change layout, view the current layout, open settings, open the
+  about dialogs and quit. Drag the bar to move it.
+* **GNOME IBus setup** from the app: shows integration status, registers or
+  repairs the user-level component, launcher and systemd drop-in, restarts
+  GNOME's IBus service, and removes the integration again.
+* **Settings save as you change them** — there is no Apply button.
+* **CLI checks**: `--version`, `--check-data` and `--help`; `--setup-system`
+  registers the GNOME input source non-interactively.
+* **Legacy-safe upgrade** from pre-rebrand installs: settings and user data
+  from the old locations are copied once into the Shanti paths, and existing
+  files are never overwritten.
 
 == Installation
 
-[WARNING]
-====
-**FORK ISSUES STAY HERE**
+Requirements: Linux with GNOME and IBus, plus Flatpak with the Flathub remote.
 
-For bugs or installation/integration problems introduced by this fork, use this repository's issue tracker. Do not send fork-specific reports to upstream.
-====
+=== Signed repository (recommended)
 
-=== Flatpak (recommended)
-
-The hosted, signed Shanti Flatpak repository is published, so you can install
-from its `.flatpakref` and receive updates automatically:
+Install from the signed Shanti repository so the app receives updates:
 
 [source,bash]
 ----
 flatpak install --user https://og-vibers.github.io/ShantiKeyboard/shanti-ibus.flatpakref
 ----
 
-You can also download an architecture-specific IBus bundle
-(`shanti-ibus-x86_64.flatpak` or `shanti-ibus-aarch64.flatpak`) from the
+The app runs on the Flathub `org.gnome.Platform//51` runtime, which Flatpak
+fetches if it is not installed yet.
+
+=== Direct bundle
+
+Download the bundle for your architecture (`shanti-ibus-x86_64.flatpak` or
+`shanti-ibus-aarch64.flatpak`) from the
 link:https://github.com/OG-VIBERS/ShantiKeyboard/releases[GitHub Releases]
-page and install it directly:
+page and install it:
 
 [source,bash]
 ----
 flatpak install --user ./shanti-ibus-x86_64.flatpak
 ----
 
-The app uses the Flathub `org.gnome.Platform//51` runtime and offers GNOME IBus integration setup on first launch. Follow the link:tools/flatpak/README.md[Flatpak guide] to register Shanti and add it as a GNOME input source.
+Use the `aarch64` bundle on ARM64 systems.
 
-=== Build from source
+== Set up Shanti
 
-Flatpak is the only supported build format. From a source checkout, build an
-architecture-specific bundle in `dist/`:
+. Launch **Shanti Keyboard (IBus)** from the app grid. A floating top bar
+  appears.
+. Click the gear button to open **Settings**, go to **GNOME IBus
+  Integration** and select **Set up / repair**.
+. Open **GNOME Settings → Keyboard → Input Sources → Add Input Source** and
+  choose **Shanti**.
+. Switch input sources with kbd:[Super+Space] (the GNOME default) or from the
+  input-source menu on the top panel.
 
-[source,bash]
-----
-git pull --recurse-submodules
-bash tools/build.sh
-----
+The integration writes user-level files only; it does not modify system
+directories. If the status reports an unmanaged IBus override, the app refuses
+to overwrite it. Resolve or remove that file, then run **Set up / repair**
+again.
 
-Build and install the bundle for the current user:
+== Using Shanti
 
-[source,bash]
-----
-bash tools/build.sh --install
-----
+=== Choose a layout
 
-The wrapper requires `flatpak` and `flatpak-builder` and uses the GNOME 51
-runtime from Flathub. Release bundles for both x86_64 and aarch64 are produced
-by GitHub Actions.
+Click the keyboard icon in the top bar. The active layout has a check mark;
+select another entry to switch. **Install a layout** at the bottom of the menu
+imports a layout file.
 
-=== Automated build and package testing
+=== Type Bangla
 
-GitHub Actions builds the IBus app and Flatpak bundle for x86_64 and aarch64 and smoke-tests each bundle (GUI startup, version and data checks). CI does not replace testing Bengali input in a real GNOME session.
+* With a phonetic layout, type Bangla the way it sounds. Suggestions appear in
+  the candidate window; click a candidate to commit it.
+* With a fixed layout, each key produces the Bangla character shown in the
+  layout viewer. Use the AltGr layer where the layout provides one.
 
-== Related projects and technologies
+=== Manage autocorrect entries
 
-This project uses or integrates with several established open-source projects. They provide the Linux input-method framework, GTK4/libadwaita UI, Rust/Cargo integration, compression library, and Flatpak build tooling used by the project.
+Open **Settings → Phonetic → Manage AutoCorrect entries**. Select an entry in
+the list to edit it. **Replace** is the text you type and **With** is the text
+it becomes; both fields show a live preview. **Add/Update** saves the entry to
+your user autocorrect file, and **Clear** empties the two fields.
 
-[cols="1,1,1,1", options="header"]
+=== View a layout
+
+Click the view button in the top bar. Fixed layouts offer **Normal View** and
+**AltGr View**; phonetic layouts show the layout's reference image. The info
+button opens the layout's details.
+
+=== About and quit
+
+The icon menu in the top bar opens **About current keyboard layout** and
+**About Shanti Keyboard**. The power button quits the app.
+
+== Settings reference
+
+[cols="1,2,2", options="header"]
 |===
-|Distribution |Input methods |Core build/runtime |Upstream / dependencies
-|https://www.flatpak.org/[image:https://img.shields.io/badge/Flatpak-Linux%20distribution-064F8C?logo=linux&logoColor=white[Flatpak]] |https://github.com/ibus/ibus[image:https://img.shields.io/badge/IBus-Linux%20input%20method-5A5A5A?logo=linux&logoColor=white[IBus]] |https://github.com/GNOME/libadwaita[image:https://img.shields.io/badge/GTK4-GTK%204%20%2B%20libadwaita-41CD52?logo=gnome&logoColor=white[GTK4]] |https://github.com/OpenBangla/OpenBangla-Keyboard[image:https://img.shields.io/badge/OpenBangla-Upstream-555555?logo=github&logoColor=white[OpenBangla upstream]]
-|— |— |https://github.com/rust-lang/cargo[image:https://img.shields.io/badge/Cargo-Rust%20builds-000000?logo=rust&logoColor=white[Cargo]] |https://github.com/ibus/ibus[image:https://img.shields.io/badge/libibus-IBus%20FFI-5A5A5A?logo=linux&logoColor=white[libibus]]
-|— |— |https://github.com/facebook/zstd[image:https://img.shields.io/badge/Zstandard-zstd-555555?logo=github&logoColor=white[Zstandard]] |—
-|— |— |https://github.com/xkbcommon/libxkbcommon[image:https://img.shields.io/badge/xkbcommon-Keyval%20normalization-555555?logo=linux&logoColor=white[xkbcommon]] |—
+|Page |Option |What it controls
+
+|General
+|Enter key closes previous window
+|Closes the previous-window suggestion list when you press Enter.
+
+|General
+|Smart quoting
+|Uses typographic quotation marks instead of straight quotes.
+
+|General
+|Candidate window orientation
+|Horizontal or vertical candidate list.
+
+|General
+|Include English in candidate window
+|Shows English suggestions alongside Bangla candidates.
+
+|General
+|Encoding
+|Unicode output, or ANSI output for legacy Bijoy applications.
+
+|Phonetic
+|Show candidate window
+|Enables the suggestion window for phonetic layouts.
+
+|Phonetic
+|Manage AutoCorrect entries
+|Opens the autocorrect editor.
+
+|Fixed
+|Show previous window
+|Shows previous-window suggestions for fixed layouts.
+
+|Fixed
+|Auto vowel form
+|Automatic vowel-form composition.
+
+|Fixed
+|Auto chandra position
+|Automatic chandrabindu placement.
+
+|Fixed
+|Old reph
+|Uses the old reph form.
+
+|Fixed
+|Traditional kar joining
+|Uses traditional kar joining.
+
+|Fixed
+|Number pad
+|Enables number-pad input for fixed layouts.
+
+|Fixed
+|Kar order
+|Modern or old kar ordering.
+
+|GNOME IBus Integration
+|Integration status
+|Reports whether the user-level registration and GNOME IBus service are present.
+
+|GNOME IBus Integration
+|Set up / repair
+|Writes or repairs the component, launcher and systemd drop-in, then restarts GNOME IBus.
+
+|GNOME IBus Integration
+|Remove integration
+|Removes the user-level registration and restarts GNOME IBus.
 |===
 
-These projects are dependencies or integrations; they are not part of the Shanti Keyboard project itself.
+== Files and data
+
+[cols="1,2", options="header"]
+|===
+|Path |Contents
+
+|`~/.config/Shanti/Shanti.conf`
+|Settings, stored in the QSettings INI format.
+
+|`~/.local/share/shanti-keyboard/`
+|User data directory, including the `layouts/` folder for installed layouts.
+
+|`~/.local/share/shanti-keyboard/autocorrect.json`
+|Your autocorrect entries.
+
+|`~/.local/share/ibus/component/`
+|The user-level IBus component descriptor written by **Set up / repair**.
+|===
+
+`XDG_CONFIG_HOME` and `XDG_DATA_HOME` are honoured when set.
 
 == Uninstallation
 
-Remove the app-managed GNOME IBus integration from the app's **Settings** panel
-(**GNOME IBus Integration → Remove integration**), then uninstall the Flatpak:
+. Open **Settings → GNOME IBus Integration → Remove integration**.
+. If Shanti is still listed, remove it in **GNOME Settings → Keyboard →
+  Input Sources**.
+. Uninstall the app:
 
 [source,bash]
 ----
 flatpak uninstall --user org.shanti.ShantiIbus
 ----
 
-Flatpak app data is removed with the app unless you choose to keep it. See the
-link:tools/flatpak/README.md[Flatpak guide] for manual cleanup of stale host
-integration files.
+Your user data under `~/.local/share/shanti-keyboard` and your settings file
+are not removed by the Flatpak uninstall; delete them manually if you no
+longer need them.
 
-== Build the Flatpak
+== Build from source
 
-Flatpak is the only supported build format. Use the developer wrapper:
+Flatpak is the only supported build format. From a source checkout:
 
 [source,bash]
 ----
@@ -187,73 +263,35 @@ bash tools/build.sh
 bash tools/build.sh --install
 ----
 
-The wrapper requires `flatpak` and `flatpak-builder`, adds the user Flathub
-remote if needed, and writes the bundle to `dist/shanti-ibus-<arch>.flatpak`.
-The GNOME 51 runtime is supplied by Flatpak.
+The wrapper requires `flatpak` and `flatpak-builder`, uses the GNOME 51 runtime
+from Flathub, and writes the bundle to
+`dist/shanti-ibus-<arch>.flatpak`. See the
+link:docs/wiki/Development.md[development guide] for details.
 
-== Development
+== Help and documentation
 
-The project is developed on the `develop` branch, which is the only branch.
-
-For normal use, install the Flatpak bundle. For development, build the Flatpak
-from source with `tools/build.sh`.
-
-[source,bash]
-----
-git pull --recurse-submodules
-bash tools/build.sh
-----
-
-For a clean automated rebuild:
-
-[source,bash]
-----
-rm -rf "$XDG_CACHE_HOME/shanti-keyboard/build"
-----
-
-If `XDG_CACHE_HOME` is not set:
-
-[source,bash]
-----
-rm -rf "$HOME/.cache/shanti-keyboard/build"
-----
-
-Project-specific documentation is kept under `docs/` (see `docs/README.md`); the gap register is `docs/STATUS.md`.
-
-== Project structure
-
-[cols="1,3"]
-|===
-|Path |Purpose
-
-|`tools/build.sh`
-|Flatpak bundle helper (`dist/shanti-ibus-<arch>.flatpak`; `--install` installs it).
-
-|`tools/flatpak/`
-|GNOME IBus Flatpak manifests and the user guide.
-
-|`crates/`
-|The Rust crates: settings (`shanti-config`), paths (`shanti-paths`), keysyms (`shanti-keysyms`), engine core (`shanti-core`), layout model (`shanti-layout`), desktop integration (`shanti-desktop`), the GTK GUI (`shanti-gui`) and the libibus shell (`shanti-ibus`).
-
-|`src/engine/riti/`
-|Riti input engine submodule.
-
-|`docs/`
-|Project documentation, rewrite plan, checklist and gap register.
-|===
+* link:docs/wiki/Installation.md[Installation guide]
+* link:docs/wiki/Input-Methods.md[Input methods and GNOME integration]
+* link:docs/wiki/Troubleshooting.md[Troubleshooting]
+* link:docs/wiki/Uninstallation.md[Uninstallation details]
+* link:tools/flatpak/README.md[Flatpak guide]
+* link:docs/README.md[Documentation index]
+* link:https://github.com/OG-VIBERS/ShantiKeyboard/issues[Issue tracker]
 
 == Credits
 
-Shanti Keyboard is a fork of OpenBangla Keyboard. What is actually retained
-from upstream is the `riti` input engine (`src/engine/riti/`) and the bundled
-language data (`data/`, `src/engine/riti/data/`: layouts, dictionary, suffix,
-regex, autocorrect); both remain under their original licenses. Everything else
-— settings, path discovery, the engine state machine, the layout model, desktop
-integration and the GUI — is Rust code written for this fork, not a modification
-of the Qt5 frontend. Attribution for the retained engine and data goes to the
-OpenBangla Keyboard and `riti` contributors; the Avro Phonetic algorithm comes
-from the `okkhor` crate that `riti` uses.
+Shanti Keyboard is a fork of
+https://github.com/OpenBangla/OpenBangla-Keyboard[OpenBangla Keyboard]. It
+retains the `riti` input engine (`src/engine/riti/`) and the bundled language
+data (`data/`, `src/engine/riti/data/`: layouts, dictionary, suffix, regex,
+autocorrect and font), both under their original licenses. The rest of the
+application — the GTK4/libadwaita GUI, engine state machine, settings and path
+handling, layout model, desktop integration and libibus shell — is maintained
+in this repository. The Avro Phonetic behaviour comes from the `okkhor` crate
+used by `riti`. Attribution for the retained engine and data goes to the
+OpenBangla Keyboard and `riti` contributors.
 
 == License
 
-This project is licensed under the GNU General Public License version 3 or later.
+This project is licensed under the GNU General Public License version 3 or
+later.

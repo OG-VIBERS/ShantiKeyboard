@@ -1,89 +1,299 @@
 = Shanti Keyboard (শান্তি কিবোর্ড)
 
-**Linux-এর জন্য একটি GNOME/IBus Bangla keyboard, Flatpak হিসেবে বিতরণ করা হয়।**
+**Linux-এ GNOME-এর জন্য বাংলা (বাংলা/Bengali) ইনপুট।**
 
-Shanti Keyboard হলো [OpenBangla Keyboard](https://github.com/OpenBangla/OpenBangla-Keyboard)-এর একটি experimental, Linux-only fork। এটি **GNOME + IBus**-এর জন্য এবং `org.shanti.ShantiIbus` Flatpak হিসেবে GNOME 51 runtime-এ চলে। Upstream `riti` engine ও language data **রাখা হয়েছে**; Qt5 application, C++ libibus shell ও build glue **Rust-এ নতুন করে লেখা হয়েছে** (GTK4/libadwaita GUI, `shanti-core` engine state machine, `shanti-ibus` libibus shell, `shanti-config`/`shanti-paths`)।
+image:https://img.shields.io/badge/platform-Linux-333333?logo=linux&logoColor=white[Linux] image:https://img.shields.io/badge/desktop-GNOME-41CD52?logo=gnome&logoColor=white[GNOME] image:https://img.shields.io/badge/input%20method-IBus-0F6CBD[IBus] image:https://img.shields.io/badge/distribution-Flatpak-064F8C[Flatpak] image:https://img.shields.io/badge/UI-GTK4-41CD52?logo=gnome&logoColor=white[GTK4] image:https://img.shields.io/badge/core-Rust-00599C?logo=rust&logoColor=white[Rust]
 
-এতে phonetic ও fixed Bangla layout, typing automation, dictionary-based suggestion এবং autocorrect রয়েছে।
+Shanti Keyboard হলো **GNOME + IBus**-এর জন্য একটি বাংলা ইনপুট মেথড। এটি
+`org.shanti.ShantiIbus` Flatpak অ্যাপ হিসেবে বিতরণ করা হয় এবং এতে
+phonetic ও fixed কিবোর্ড লেআউট, ক্যান্ডিডেট উইন্ডো, অটোকারেক্ট, লেআউট
+টুল এবং GTK4/libadwaita সেটিংস অ্যাপ রয়েছে।
 
-[WARNING]
-====
-**EXPERIMENTAL • FORK-SPECIFIC**
+NOTE: Shanti Keyboard এখনো experimental এবং সক্রিয়ভাবে উন্নয়নাধীন। গুরুত্বপূর্ণ
+ডেটা ব্যাকআপ রাখুন এবং সমস্যা এই রিপোজিটরির issue tracker-এ জানান।
 
-এটি একটি experimental fork। এই fork-এর কিছু installation, packaging ও integration কাজ AI-assisted। তাই regression, অসম্পূর্ণ behaviour এবং Linux-specific integration সমস্যা হতে পারে।
+== বৈশিষ্ট্য
 
-**এই fork-এর কারণে হওয়া সমস্যা upstream OpenBangla Keyboard project-এ report করবেন না।** Fork-specific bug, installation failure এবং integration issue এই repository-তেই report করুন।
-====
+=== টাইপিং
 
-== Installation
+* **Avro Phonetic** ও **Khipro** দিয়ে phonetic (transliteration) ইনপুট।
+* Fixed লেআউট: **Avro Easy**, **Borno**, **Munir Optima**, **National
+  (Jatiya)**, **Probhat** এবং **UniBijoy**।
+* ডিফল্টভাবে Unicode আউটপুট; চাইলে **ANSI (পুরনো Bijoy)** এনকোডিং।
+* Phonetic ইনপুটের জন্য অভিধানভিত্তিক সাজেশনসহ ক্যান্ডিডেট উইন্ডো —
+  অনুভূমিক বা উল্লম্ব, ঐচ্ছিক ইংরেজি সাজেশন এবং ক্লিক করে ক্যান্ডিডেট
+  নির্বাচন।
+* সম্পাদনার সময় লাইভ প্রিভিউসহ **অটোকারেক্ট** এন্ট্রি।
+* স্মার্ট কোটেশন মার্ক।
 
-ইনস্টল করার পদ্ধতি:
+=== Fixed লেআউট অটোমেশন
 
-* **GNOME ও IBus:** GitHub Releases থেকে নিজের architecture-এর `org.shanti.ShantiIbus` Flatpak ডাউনলোড করে ইনস্টল করুন। একই scope-এ Flathub remote লাগবে; runtime ইনস্টলের সময় Flatpak ডাউনলোড করবে। App চালু করে integration setup করুন, তারপর GNOME Settings → Keyboard → Input Sources থেকে **Shanti** যোগ করুন। বিস্তারিত: link:tools/flatpak/README.md[Flatpak guide]।
-* Current release-গুলো Flatpak-only; source checkout থেকে `bash tools/build.sh` দিয়ে Flatpak bundle তৈরি করুন।
-* Development-এর জন্য `bash tools/build.sh` চালান।
+Fixed লেআউটে বাংলা লেখা নিয়ন্ত্রণের ঐচ্ছিক সুবিধা:
 
-Release: https://github.com/OG-VIBERS/ShantiKeyboard/releases
+* অটো ভাওয়েল ফর্ম।
+* অটো চন্দ্রবিন্দু অবস্থান।
+* পুরনো রেফ।
+* ঐতিহ্যবাহী কার যুক্তকরণ।
+* আধুনিক বা পুরনো কার ক্রম।
+* নাম্বার প্যাড সাপোর্ট।
+* পূর্ববর্তী উইন্ডোর সাজেশন।
 
-== এই fork-এর বৈশিষ্ট্য
+=== লেআউট টুল
 
-এই fork upstream-এর release cycle অনুসরণ করে না। project version `version.txt`-এ এবং release tag `release-tag.txt`-এ রাখা হয়।
+* **লেআউট ভিউয়ার**: fixed লেআউটের জন্য আঁকা কীক্যাপ ও Normal/AltGr
+  ভিউ, phonetic লেআউটের জন্য লেআউটের নিজস্ব ছবি, এবং লেআউটের বিবরণ
+  (নাম, সংস্করণ, ডেভেলপার ও মন্তব্য)।
+* **লেআউট ইনস্টল**: Avro Keyboard 5 `.avrolayout` ফাইল বা Shanti `.json`
+  লেআউট ইমপোর্ট করুন। রূপান্তরিত লেআউট আপনার ব্যবহারকারী লেআউট ফোল্ডারে
+  সেভ হয় এবং লেআউট মেনুতে দেখা যায়।
 
-* x86_64 ও ARM64-এর জন্য **GNOME IBus Flatpak bundle**।
-* **GNOME IBus Flatpak:** `org.shanti.ShantiIbus`।
-* এই branch-এ GNOME-এর জন্য IBus support।
-* বর্তমান user-এর জন্য user-local Flatpak installation।
-* Flatpak-only source build-এর জন্য `tools/build.sh`।
-* **GNOME 51 runtime** Flatpak দ্বারা সরবরাহ করা হয়।
-* App-এর Settings panel থেকে **GNOME IBus integration**।
-* **Legacy upgrade support:** rebrand-এর আগের release (openbangla-keyboard path ও `org.openbangla.Shanti.IBus`) থেকে ইনস্টল করলে প্রথম চালানোর সময় settings ও user data নতুন Shanti নামের path-এ স্বয়ংক্রিয়ভাবে migrate হয়।
+=== GNOME ইন্টিগ্রেশন ও নিয়ন্ত্রণ
 
-== যা রাখা হয়েছে ও যা নতুন করে লেখা হয়েছে
+* **টপ বার**: লেআউট বদলানো, বর্তমান লেআউট দেখা, সেটিংস খোলা, about
+  ডায়ালগ খোলা এবং অ্যাপ বন্ধ করা। বারটি টেনে সরানো যায়।
+* অ্যাপ থেকে **GNOME IBus সেটআপ**: ইন্টিগ্রেশন স্ট্যাটাস দেখায়,
+  ব্যবহারকারী-পর্যায়ের component, launcher ও systemd drop-in তৈরি বা
+  মেরামত করে, GNOME-এর IBus সার্ভিস রিস্টার্ট করে এবং ইন্টিগ্রেশন
+  সরিয়ে ফেলে।
+* **সেটিংস বদলালেই সেভ হয়** — Apply বাটন নেই।
+* **CLI চেক**: `--version`, `--check-data` ও `--help`;
+  `--setup-system` ইন্টারঅ্যাকটিভ না হয়েই GNOME ইনপুট সোর্স রেজিস্টার
+  করে।
+* **পুরনো ইনস্টল থেকে নিরাপদ আপগ্রেড**: rebrand-এর আগের পুরনো পাথের
+  সেটিংস ও ইউজার ডেটা একবার Shanti পাথে কপি হয়; বিদ্যমান ফাইল কখনো
+  ওভাররাইট হয় না।
 
-শান্তি upstream-এর Bangla engine ও data রেখে দেয়; Qt5 application, C++ libibus
-shell ও build glue-কে Rust দিয়ে নতুন করে লেখে। GNOME IBus Flatpak-ই একমাত্র
-সমর্থিত বিতরণ।
+== ইনস্টল
 
-[cols="1,2"]
+প্রয়োজন: GNOME ও IBusসহ Linux, এবং Flathub remote-সহ Flatpak।
+
+=== সাইন করা রিপোজিটরি (প্রস্তাবিত)
+
+সাইন করা Shanti রিপোজিটরি থেকে ইনস্টল করুন, যাতে অ্যাপ আপডেট পায়:
+
+[source,bash]
+----
+flatpak install --user https://og-vibers.github.io/ShantiKeyboard/shanti-ibus.flatpakref
+----
+
+অ্যাপটি Flathub-এর `org.gnome.Platform//51` runtime-এ চলে; runtime না
+থাকলে Flatpak তা ডাউনলোড করে।
+
+=== সরাসরি বান্ডল
+
+নিজের architecture-এর বান্ডল (`shanti-ibus-x86_64.flatpak` বা
+`shanti-ibus-aarch64.flatpak`)
+link:https://github.com/OG-VIBERS/ShantiKeyboard/releases[GitHub Releases]
+থেকে ডাউনলোড করে ইনস্টল করুন:
+
+[source,bash]
+----
+flatpak install --user ./shanti-ibus-x86_64.flatpak
+----
+
+ARM64 সিস্টেমে `aarch64` বান্ডল ব্যবহার করুন।
+
+== Shanti সেট আপ
+
+. অ্যাপ গ্রিড থেকে **Shanti Keyboard (IBus)** চালু করুন। একটি ফ্লোটিং
+  টপ বার দেখা যাবে।
+. গিয়ার বাটনে ক্লিক করে **Settings** খুলুন, **GNOME IBus Integration**-এ
+  যান এবং **Set up / repair** বাছাই করুন।
+. **GNOME Settings → Keyboard → Input Sources → Add Input Source** খুলে
+  **Shanti** বাছাই করুন।
+. kbd:[Super+Space] (GNOME-এর ডিফল্ট) বা টপ প্যানেলের input-source মেনু
+  দিয়ে ইনপুট সোর্স বদলান।
+
+ইন্টিগ্রেশন শুধু ব্যবহারকারী-পর্যায়ের ফাইল লেখে; সিস্টেম ডিরেক্টরি
+পরিবর্তন করে না। স্ট্যাটাসে কোনো unmanaged IBus override দেখালে অ্যাপ
+তা ওভাররাইট করতে অস্বীকার করে। ওই ফাইল সরিয়ে বা সমাধান করে আবার
+**Set up / repair** চালান।
+
+== Shanti ব্যবহার
+
+=== লেআউট বাছাই
+
+টপ বারের কিবোর্ড আইকনে ক্লিক করুন। সক্রিয় লেআউটে চেক মার্ক থাকে;
+অন্য এন্ট্রি বেছে নিলে লেআউট বদলে যায়। মেনুর নিচে **Install a layout**
+দিয়ে লেআউট ফাইল ইমপোর্ট করা যায়।
+
+=== বাংলা টাইপ
+
+* Phonetic লেআউটে বাংলা যেভাবে উচ্চারণ হয় সেভাবে টাইপ করুন। ক্যান্ডিডেট
+  উইন্ডোতে সাজেশন আসবে; ক্লিক করলে সেটি কমিট হয়।
+* Fixed লেআউটে প্রতিটি কী লেআউট ভিউয়ারে দেখানো বাংলা অক্ষর তৈরি করে।
+  লেআউটে AltGr স্তর থাকলে সেটিও ব্যবহার করা যায়।
+
+=== অটোকারেক্ট এন্ট্রি
+
+**Settings → Phonetic → Manage AutoCorrect entries** খুলুন। তালিকা থেকে
+এন্ট্রি বেছে নিয়ে সম্পাদনা করুন। **Replace** হলো আপনি যা টাইপ করবেন এবং
+**With** হলো তার পরিবর্তিত রূপ; দুটি ফিল্ডেই লাইভ প্রিভিউ দেখা যায়।
+**Add/Update** এন্ট্রিটি আপনার ইউজার অটোকারেক্ট ফাইলে সেভ করে, আর
+**Clear** দুটি ফিল্ড খালি করে।
+
+=== লেআউট দেখা
+
+টপ বারের view বাটনে ক্লিক করুন। Fixed লেআউটে **Normal View** ও
+**AltGr View** পাওয়া যায়; phonetic লেআউটে লেআউটের রেফারেন্স ছবি দেখা
+যায়। info বাটনে লেআউটের বিবরণ খোলে।
+
+=== About ও quit
+
+টপ বারের আইকন মেনু থেকে **About current keyboard layout** ও
+**About Shanti Keyboard** খোলা যায়। পাওয়ার বাটনে অ্যাপ বন্ধ হয়।
+
+== সেটিংস রেফারেন্স
+
+[cols="1,2,2", options="header"]
 |===
-|OpenBangla থেকে যা রাখা হয়েছে |Shanti-তে যা নতুন করে লেখা হয়েছে
+|পৃষ্ঠা |অপশন |কী নিয়ন্ত্রণ করে
 
-|`riti` engine submodule (`src/engine/riti/`)
-|Settings store (`shanti-config`)
+|General
+|Enter key closes previous window
+|Enter চাপলে পূর্ববর্তী-উইন্ডোর সাজেশন তালিকা বন্ধ করে।
 
-|Layout, dictionary, suffix, regex, autocorrect, font (`data/`)
-|Path/XDG discovery (`shanti-paths`)
+|General
+|Smart quoting
+|সোজা কোটের বদলে টাইপোগ্রাফিক কোটেশন মার্ক ব্যবহার করে।
 
-|IBus component/engine নাম ও `--ibus` contract
-|Keysym table (`shanti-keysyms`)
+|General
+|Candidate window orientation
+|ক্যান্ডিডেট তালিকা অনুভূমিক বা উল্লম্ব।
 
-|QSettings INI format ও `--version` / `--check-data`
-|Engine state machine (`shanti-core`)
+|General
+|Include English in candidate window
+|বাংলার পাশাপাশি ইংরেজি সাজেশন দেখায়।
 
-|User-local data migration
-|Layout model ও image decode (`shanti-layout`)
+|General
+|Encoding
+|Unicode আউটপুট, অথবা পুরনো Bijoy অ্যাপের জন্য ANSI আউটপুট।
 
-|—
-|Host IBus integration (`shanti-desktop`)
+|Phonetic
+|Show candidate window
+|Phonetic লেআউটে সাজেশন উইন্ডো চালু করে।
 
-|—
-|GUI (`shanti-gui`, GTK4/libadwaita; Qt5 frontend-এর বদলে)
+|Phonetic
+|Manage AutoCorrect entries
+|অটোকারেক্ট এডিটর খোলে।
 
-|—
-|IBus shell (`crates/shanti-ibus`, hand-written libibus FFI)
+|Fixed
+|Show previous window
+|Fixed লেআউটে পূর্ববর্তী-উইন্ডোর সাজেশন দেখায়।
+
+|Fixed
+|Auto vowel form
+|স্বয়ংক্রিয় ভাওয়েল ফর্ম গঠন।
+
+|Fixed
+|Auto chandra position
+|স্বয়ংক্রিয় চন্দ্রবিন্দু স্থাপন।
+
+|Fixed
+|Old reph
+|পুরনো রেফ রূপ ব্যবহার করে।
+
+|Fixed
+|Traditional kar joining
+|ঐতিহ্যবাহী কার যুক্তকরণ ব্যবহার করে।
+
+|Fixed
+|Number pad
+|Fixed লেআউটে নাম্বার প্যাড ইনপুট চালু করে।
+
+|Fixed
+|Kar order
+|আধুনিক বা পুরনো কার ক্রম।
+
+|GNOME IBus Integration
+|Integration status
+|ব্যবহারকারী-পর্যায়ের রেজিস্ট্রেশন ও GNOME IBus সার্ভিস আছে কি না জানায়।
+
+|GNOME IBus Integration
+|Set up / repair
+|component, launcher ও systemd drop-in তৈরি বা মেরামত করে, তারপর GNOME IBus রিস্টার্ট করে।
+
+|GNOME IBus Integration
+|Remove integration
+|ব্যবহারকারী-পর্যায়ের রেজিস্ট্রেশন সরিয়ে GNOME IBus রিস্টার্ট করে।
 |===
 
-মুছে ফেলা হয়েছে: Qt5 frontend (`src/frontend/`) ও `src/shared/`। Fcitx5
-আলাদা `fcitx-support` branch-এ। পুরো gap register: `docs/STATUS.md`।
+== ফাইল ও ডেটা
 
-== Bangla keyboard ও input-method features
+[cols="1,2", options="header"]
+|===
+|পাথ |বিষয়বস্তু
 
-Shanti Keyboard codebase Linux-এ Bangla typing-এর জন্য ব্যবহারযোগ্য এবং এতে রয়েছে:
+|`~/.config/Shanti/Shanti.conf`
+|সেটিংস, QSettings INI ফরম্যাটে।
 
-* Avro-style phonetic input-সহ phonetic Bangla typing।
-* Fixed Bangla keyboard layout।
-* Unicode-compliant Bengali text input।
-* Fixed layout-এর typing automation।
-* Dictionary-based suggestion এবং autocorrection।
-* GTK4/libadwaita-ভিত্তিক configuration interface (`shanti-gui`)।
-* GNOME-এ IBus-এর মাধ্যমে Linux desktop integration।
+|`~/.local/share/shanti-keyboard/`
+|ইউজার ডেটা ডিরেক্টরি, যার মধ্যে ইনস্টল করা লেআউটের `layouts/` ফোল্ডার রয়েছে।
+
+|`~/.local/share/shanti-keyboard/autocorrect.json`
+|আপনার অটোকারেক্ট এন্ট্রি।
+
+|`~/.local/share/ibus/component/`
+|**Set up / repair** লেখা ব্যবহারকারী-পর্যায়ের IBus component descriptor।
+|===
+
+`XDG_CONFIG_HOME` ও `XDG_DATA_HOME` সেট থাকলে সেগুলো ব্যবহার করা হয়।
+
+== আনইনস্টল
+
+. **Settings → GNOME IBus Integration → Remove integration** চালান।
+. Shanti এখনো তালিকায় থাকলে **GNOME Settings → Keyboard → Input
+  Sources** থেকে সরিয়ে দিন।
+. অ্যাপ আনইনস্টল করুন:
+
+[source,bash]
+----
+flatpak uninstall --user org.shanti.ShantiIbus
+----
+
+Flatpak আনইনস্টলে `~/.local/share/shanti-keyboard`-এর ইউজার ডেটা ও
+সেটিংস ফাইল মুছে যায় না; আর প্রয়োজন না থাকলে নিজে মুছে দিন।
+
+== সোর্স থেকে বিল্ড
+
+Flatpak-ই একমাত্র সমর্থিত বিল্ড ফরম্যাট। সোর্স checkout থেকে:
+
+[source,bash]
+----
+git pull --recurse-submodules
+bash tools/build.sh
+bash tools/build.sh --install
+----
+
+এই wrapper-এর জন্য `flatpak` ও `flatpak-builder` লাগে, এটি Flathub থেকে
+GNOME 51 runtime ব্যবহার করে এবং বান্ডল
+`dist/shanti-ibus-<arch>.flatpak`-এ লেখে। বিস্তারিত:
+link:docs/wiki/Development.md[ডেভেলপমেন্ট গাইড]।
+
+== সাহায্য ও ডকুমেন্টেশন
+
+* link:docs/wiki/Installation.md[ইনস্টলেশন গাইড]
+* link:docs/wiki/Input-Methods.md[ইনপুট মেথড ও GNOME ইন্টিগ্রেশন]
+* link:docs/wiki/Troubleshooting.md[সমস্যা সমাধান]
+* link:docs/wiki/Uninstallation.md[আনইনস্টলের বিস্তারিত]
+* link:tools/flatpak/README.md[Flatpak গাইড]
+* link:docs/README.md[ডকুমেন্টেশন সূচি]
+* link:https://github.com/OG-VIBERS/ShantiKeyboard/issues[Issue tracker]
+
+== Credits
+
+Shanti Keyboard হলো
+https://github.com/OpenBangla/OpenBangla-Keyboard[OpenBangla Keyboard]-এর
+একটি fork। এতে `riti` ইনপুট ইঞ্জিন (`src/engine/riti/`) এবং বান্ডল করা
+ভাষা ডেটা (`data/`, `src/engine/riti/data/`: লেআউট, অভিধান, suffix,
+regex, অটোকারেক্ট ও ফন্ট) রাখা হয়েছে; দুটোই নিজস্ব লাইসেন্সের অধীনে।
+অ্যাপ্লিকেশনের বাকি অংশ — GTK4/libadwaita GUI, ইঞ্জিন state machine,
+সেটিংস ও পাথ হ্যান্ডলিং, লেআউট মডেল, ডেস্কটপ ইন্টিগ্রেশন এবং libibus
+shell — এই রিপোজিটরিতে রক্ষণাবেক্ষণ করা হয়। Avro Phonetic-এর আচরণ
+`riti`-এর ব্যবহার করা `okkhor` crate থেকে আসে। রাখা ইঞ্জিন ও ডেটার
+স্বীকৃতি OpenBangla Keyboard ও `riti` অবদানকারীদের প্রাপ্য।
+
+== লাইসেন্স
+
+এই প্রকল্প GNU General Public License version 3 বা তার পরবর্তী সংস্করণের
+অধীনে লাইসেন্সকৃত।
