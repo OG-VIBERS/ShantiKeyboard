@@ -45,8 +45,13 @@ jobs:
         env:
           FLATPAK_ARCH: ${{ matrix.arch }}
         run: |
+          # Export the commit with the repository collection ID. Without the
+          # binding, clients that already have a `shanti-ibus` remote carrying
+          # that collection ID (from a previous release) reject the pull with
+          # "Commit has collection ID '' in collection binding metadata".
           flatpak-builder --disable-rofiles-fuse --force-clean --user \
             --default-branch=stable \
+            --collection-id=org.shanti.ShantiIbus \
             --install-deps-from=flathub \
             --repo=flatpak-repo \
             build-dir tools/flatpak/shanti-ibus.yml

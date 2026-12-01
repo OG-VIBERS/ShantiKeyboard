@@ -1,4 +1,9 @@
 # Change Log
+## shanti-alpha.1.7
+
+* **Fixed `flatpak install` failing for clients that already have a `shanti-ibus` remote.** The release workflow exported app commits without the repository collection ID, so a remote still carrying `org.shanti.ShantiIbus` (for example after installing from the pre-move repository) rejected the pull with `Commit has collection ID '' in collection binding metadata, while the remote it came from has collection ID 'org.shanti.ShantiIbus'`. The Flatpak build now passes `--collection-id=org.shanti.ShantiIbus` to `flatpak-builder`; the binding survives bundling, import and repository signing, and was verified against a simulated pre-existing collection-aware remote.
+* **Rewrote the README.** It now documents the features and workflows that actually exist in this repository (typing, layout tools, GNOME integration, settings, files, installation and uninstallation), and fork/upstream history and attribution live only under Credits. `README.bn.adoc` carries the same content in Bangla.
+
 ## shanti-alpha.1.6
 
 * **The canonical repository moved to `https://github.com/OG-VIBERS/ShantiKeyboard`.** Source, release, Flatpak descriptor, AppStream and documentation links now point at the new organization, and CI runs there for both x86_64 and aarch64. The release workflow builds and attaches bundles even when the OSTree signing secret is not configured on a repository; it skips the signed Pages repository with a notice in that case. The new repository now carries its own Flatpak signing key (public half at `tools/flatpak/shanti-ibus-repo-signing-key.asc`, private half in the `FLATPAK_REPO_SIGNING_KEY` Actions secret), and `shanti-alpha.1.6` publishes the signed repository and install descriptors at `https://og-vibers.github.io/ShantiKeyboard/`.
