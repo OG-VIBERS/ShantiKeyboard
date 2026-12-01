@@ -84,9 +84,8 @@ if you installed from the hosted `.flatpakref`.
    ```
 
 3. Launch **Shanti Keyboard (IBus)** from the app grid.
-4. On first launch, accept **Set up integration**. Or open the app's
-   **Settings** → **GNOME IBus Integration** and select **Set up / repair**.
-   Confirm the action.
+4. Open the app's **Settings** → **GNOME IBus Integration** and select
+   **Set up / repair**. Confirm the action.
 5. Open **GNOME Settings → Keyboard → Input Sources → Add Input Source**, then
    select **Shanti**.
 6. Select Shanti from the input menu and try typing Bangla in another app.

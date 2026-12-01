@@ -1,6 +1,6 @@
 = Shanti Keyboard (শান্তি কিবোর্ড)
 
-**Linux-এ GNOME-এর জন্য বাংলা (বাংলা/Bengali) ইনপুট।**
+**Linux-এ GNOME-এর জন্য বাংলা (Bengali) ইনপুট।**
 
 image:https://img.shields.io/badge/platform-Linux-333333?logo=linux&logoColor=white[Linux] image:https://img.shields.io/badge/desktop-GNOME-41CD52?logo=gnome&logoColor=white[GNOME] image:https://img.shields.io/badge/input%20method-IBus-0F6CBD[IBus] image:https://img.shields.io/badge/distribution-Flatpak-064F8C[Flatpak] image:https://img.shields.io/badge/UI-GTK4-41CD52?logo=gnome&logoColor=white[GTK4] image:https://img.shields.io/badge/core-Rust-00599C?logo=rust&logoColor=white[Rust]
 

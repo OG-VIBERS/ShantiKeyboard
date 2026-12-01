@@ -6,10 +6,10 @@ under `~/.local/share` and `~/.config/systemd/user`.
 
 ## Shanti missing from GNOME Input Sources
 
-Launch the app and accept its **Set up integration** prompt, or open the app's
-**Settings** panel and use **GNOME IBus Integration → Set up / repair**. Confirm
-the action; the app writes its managed host files, reloads the user systemd
-manager and restarts GNOME IBus. Then open GNOME Settings → Keyboard → Input
+Launch the app, open its **Settings** panel and use
+**GNOME IBus Integration → Set up / repair**. Confirm the action; the app writes
+its managed host files, reloads the user systemd manager and restarts GNOME
+IBus. Then open GNOME Settings → Keyboard → Input
 Sources → **Add Input Source** and choose **Shanti**.
 
 The app's Settings panel reports whether its registration files are present and
@@ -24,6 +24,16 @@ flow and a periodic health check are not implemented; see
 For build, permissions, publishing and cleanup details, see
 [the IBus Flatpak guide](../../tools/flatpak/README.md). A successful CI bundle
 build alone does not prove that the GNOME IBus setup or Bengali text entry works.
+
+## Flatpak install fails with a collection ID error
+
+An install that stops with `Commit has collection ID '' in collection binding
+metadata, while the remote it came from has collection ID
+'org.shanti.ShantiIbus'` means the local `shanti-ibus` remote was created from a
+release whose commits did not carry the repository collection binding. This
+mostly affects clients that already had the remote from the pre-move repository.
+Install `shanti-alpha.1.7` or newer, whose commits carry the binding, and the
+same command succeeds. Fresh installs were never affected.
 
 ## Flatpak install says the GNOME runtime was not found
 
