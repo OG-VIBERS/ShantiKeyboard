@@ -1,6 +1,7 @@
 # Change Log
 ## Unreleased
 
+* **Fixed installing Avro Keyboard 5 layouts whose values live in CDATA.** The converter only read values that sat on the same line as their tag, so a real `.avrolayout` — every value wrapped in a multi-line `<![CDATA[...]]>` block — was installed with an empty name and empty keys, and the layout picker hid the entry because its name was empty. The Avro reader now scans the whole document, unwraps CDATA, decodes entities outside CDATA, and refuses a layout with no name instead of installing an unusable file.
 * **The top bar uses normal Adwaita window decorations now.** It was a frameless `gtk::Window`, so it had square, unshaded edges. The window is decorated again and its titlebar area is a `GtkWindowHandle` holding the buttons: GTK and the window manager draw the theme's rounded corners, border and shadow, the handle provides the usual drag-to-move behaviour, and no headerbar is drawn. The custom move gesture and `crates/shanti-gui/src/top_bar.css` are removed.
 
 ## shanti-alpha.1.7

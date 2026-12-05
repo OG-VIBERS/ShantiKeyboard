@@ -241,6 +241,148 @@ fn unescape_xml(escaped: &str) -> String {
         .replace("&quot;", "\"")
 }
 
+/// Text content of an element body, with CDATA unwrapped.
+///
+/// Avro Keyboard writes every value inside `<![CDATA[...]]>`, where entities
+/// are literal, so only plain text is unescaped.
+fn element_text(body: &str) -> String {
+    let body = body.trim();
+    if let Some(text) = body
+        .strip_prefix("<![CDATA[")
+        .and_then(|text| text.strip_suffix("]]>"))
+    {
+        return text.trim().to_string();
+    }
+    unescape_xml(body)
+}
+
+/// Whether an element body holds child elements rather than text.
+fn contains_markup(body: &str) -> bool {
+    let mut rest = body;
+    while let Some(index) = rest.find('<') {
+        let after = &rest[index..];
+        if let Some(cdata) = after.strip_prefix("<![CDATA[") {
+            match cdata.find("]]>") {
+                Some(end) => rest = &cdata[end + 3..],
+                None => return false,
+            }
+        } else if let Some(comment) = after.strip_prefix("<!--") {
+            match comment.find("-->") {
+                Some(end) => rest = &comment[end + 3..],
+                None => return false,
+            }
+        } else {
+            return true;
+        }
+    }
+    false
+}
+
+/// Collect `(element, text)` for every leaf element, in document order.
+///
+/// The Avro format is flat: each start tag is paired with the matching end tag,
+/// and values may span lines or sit inside CDATA sections.
+fn xml_elements(xml: &str) -> Vec<(String, String)> {
+    let mut elements = Vec::new();
+    let mut cursor = 0;
+
+    while let Some(offset) = xml[cursor..].find('<') {
+        let start = cursor + offset;
+        let rest = &xml[start..];
+
+        if rest.starts_with("<![CDATA[") {
+            cursor = rest
+                .find("]]>")
+                .map(|end| start + end + 3)
+                .unwrap_or(xml.len());
+            continue;
+        }
+        if rest.starts_with("<!--") {
+            cursor = rest
+                .find("-->")
+                .map(|end| start + end + 3)
+                .unwrap_or(xml.len());
+            continue;
+        }
+        if rest.starts_with("<?") || rest.starts_with("<!") || rest.starts_with("</") {
+            let terminator = if rest.starts_with("<?") { "?>" } else { ">" };
+            cursor = rest
+                .find(terminator)
+                .map(|end| start + end + terminator.len())
+                .unwrap_or(xml.len());
+            continue;
+        }
+
+        let name_start = start + 1;
+        let name_end = xml[name_start..]
+            .find(|c: char| c.is_whitespace() || c == '>' || c == '/')
+            .map(|end| name_start + end)
+            .unwrap_or(xml.len());
+        if name_end == name_start {
+            cursor = name_start;
+            continue;
+        }
+        let name = &xml[name_start..name_end];
+        let Some(tag_len) = xml[name_end..].find('>') else {
+            break;
+        };
+        let content_start = name_end + tag_len + 1;
+        if xml[..name_end + tag_len].trim_end().ends_with('/') {
+            cursor = content_start;
+            continue;
+        }
+
+        let close_marker = format!("</{name}");
+        let Some(close_offset) = xml[content_start..].find(&close_marker) else {
+            cursor = content_start;
+            continue;
+        };
+        let close_start = content_start + close_offset;
+        let close_end = xml[close_start..]
+            .find('>')
+            .map(|end| close_start + end + 1)
+            .unwrap_or(xml.len());
+        let body = &xml[content_start..close_start];
+
+        if contains_markup(body) {
+            // A container: keep scanning inside it for its children.
+            cursor = content_start;
+        } else {
+            elements.push((name.to_string(), element_text(body)));
+            cursor = close_end;
+        }
+    }
+
+    elements
+}
+
+/// Map an Avro key element name to the v3 key name.
+fn normalized_avro_key(name: &str) -> String {
+    let mut key = name.to_string();
+    for (from, to) in [
+        ("OEM1", "Semicolon"),
+        ("OEM2", "Slash"),
+        ("OEM3", "BackQuote"),
+        ("OEM4", "OpenBracket"),
+        ("OEM5", "BackSlash"),
+        ("OEM6", "CloseBracket"),
+        ("OEM7", "Quote"),
+        ("MINUS", "Minus"),
+        ("PLUS", "Equals"),
+        ("PERIOD", "Period"),
+        ("COMMA", "Comma"),
+    ] {
+        if key.contains(from) {
+            key = key.replace(from, to);
+        }
+    }
+    key_conversion_map()
+        .get(key.as_str())
+        .copied()
+        .unwrap_or(key.as_str())
+        .to_string()
+}
+
 /// Convert a v1 layout object to v3 and save to `save_path`.
 fn convert_layout_format(layout: Value, save_path: &PathBuf) -> ConversionResult {
     let old_keys = layout
@@ -295,115 +437,52 @@ fn convert_layout_format(layout: Value, save_path: &PathBuf) -> ConversionResult
 
 /// Convert an Avro Keyboard 5 XML layout to v3 and save to `save_path`.
 fn convert_avro_layout(xml_text: &str, save_path: &PathBuf) -> ConversionResult {
-    // Minimal XML parsing: iterate over start elements.
+    let elements = xml_elements(xml_text);
+
+    // Only Avro Keyboard 5 layouts are supported.
+    let version = elements
+        .iter()
+        .find(|(name, _)| name == "AvroKeyboardVersion")
+        .map(|(_, text)| text.as_str());
+    if version != Some("5") {
+        return ConversionResult::UnsupportedLayout;
+    }
+
     let mut info_layout = serde_json::Map::new();
     let mut layout_dev = serde_json::Map::new();
     let mut keys = serde_json::Map::new();
-    let mut unsupported = false;
 
-    // Very simple element scan — handles the flat Avro XML structure.
-    for line in xml_text.lines() {
-        let line = line.trim();
-        if !line.starts_with("<") || line.starts_with("</") {
-            continue;
-        }
-        // Extract element name
-        let start = line.find('<').map(|i| i + 1).unwrap_or(0);
-        let end = line[start..]
-            .find('>')
-            .map(|i| start + i)
-            .unwrap_or(line.len());
-        let elem = &line[start..end];
-        let elem = elem.trim_start_matches('/').trim();
-
-        if elem == "Layout" || elem == "KeyData" || elem.is_empty() {
+    for (name, data) in elements {
+        if name == "Layout" || name == "KeyData" || name == "AvroKeyboardVersion" {
             continue;
         }
 
-        // Extract element text content (between > and <)
-        let content_start = line.find('>').map(|i| i + 1).unwrap_or(0);
-        let content_end = line.rfind('<').unwrap_or(line.len());
-        let data = if content_end > content_start {
-            line[content_start..content_end].trim()
-        } else {
-            ""
-        };
-
-        if elem == "AvroKeyboardVersion" {
-            if data != "5" {
-                unsupported = true;
-                break;
-            }
-            continue;
-        }
-
-        if !elem.contains("Key") && !elem.contains("Num") {
-            // Metadata conversion
-            match elem {
+        if !name.contains("Key") && !name.contains("Num") {
+            // Metadata conversion.
+            match name.as_str() {
                 "LayoutName" => {
-                    info_layout.insert("name".to_string(), Value::String(data.to_string()));
+                    info_layout.insert("name".to_string(), Value::String(data));
                 }
                 "LayoutVersion" => {
-                    info_layout.insert("version".to_string(), Value::String(data.to_string()));
+                    info_layout.insert("version".to_string(), Value::String(data));
                 }
                 "DeveloperName" => {
-                    layout_dev.insert("name".to_string(), Value::String(data.to_string()));
+                    layout_dev.insert("name".to_string(), Value::String(data));
                 }
                 "DeveloperComment" => {
-                    layout_dev.insert("comment".to_string(), Value::String(unescape_xml(data)));
+                    layout_dev.insert("comment".to_string(), Value::String(data));
                 }
                 _ => {}
             }
         } else {
-            // Key conversion
-            let mut key = elem.to_string();
-            if key.contains("OEM1") {
-                key = key.replace("OEM1", "Semicolon");
-            }
-            if key.contains("OEM2") {
-                key = key.replace("OEM2", "Slash");
-            }
-            if key.contains("OEM3") {
-                key = key.replace("OEM3", "BackQuote");
-            }
-            if key.contains("OEM4") {
-                key = key.replace("OEM4", "OpenBracket");
-            }
-            if key.contains("OEM5") {
-                key = key.replace("OEM5", "BackSlash");
-            }
-            if key.contains("OEM6") {
-                key = key.replace("OEM6", "CloseBracket");
-            }
-            if key.contains("OEM7") {
-                key = key.replace("OEM7", "Quote");
-            }
-            if key.contains("MINUS") {
-                key = key.replace("MINUS", "Minus");
-            }
-            if key.contains("PLUS") {
-                key = key.replace("PLUS", "Equals");
-            }
-            if key.contains("PERIOD") {
-                key = key.replace("PERIOD", "Period");
-            }
-            if key.contains("COMMA") {
-                key = key.replace("COMMA", "Comma");
-            }
-
-            let new_key = key_conversion_map()
-                .get(key.as_str())
-                .copied()
-                .unwrap_or(key.as_str());
-            keys.insert(
-                new_key.to_string(),
-                Value::String(unescape_xml(data).to_string()),
-            );
+            keys.insert(normalized_avro_key(&name), Value::String(data));
         }
     }
 
-    if unsupported {
-        return ConversionResult::UnsupportedLayout;
+    // An empty name would be installed but never listed in the layout picker.
+    match info_layout.get("name").and_then(Value::as_str) {
+        Some(name) if !name.is_empty() => {}
+        _ => return ConversionResult::UnsupportedLayout,
     }
 
     info_layout.insert("developer".to_string(), Value::Object(layout_dev));
@@ -531,5 +610,125 @@ impl LayoutConverter {
 impl Default for LayoutConverter {
     fn default() -> Self {
         Self
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn convert_to_value(xml: &str, file_name: &str) -> Value {
+        let dir = std::env::temp_dir().join(format!("shanti-layout-tests-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("create temp dir");
+        let path = dir.join(file_name);
+        assert_eq!(convert_avro_layout(xml, &path), ConversionResult::Ok);
+        let text = std::fs::read_to_string(&path).expect("converted layout");
+        let _ = std::fs::remove_file(&path);
+        serde_json::from_str(&text).expect("converted layout is json")
+    }
+
+    #[test]
+    fn avro_layout_fixtures_keep_name_and_keys() {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures");
+        let mut fixtures: Vec<PathBuf> = std::fs::read_dir(&dir)
+            .expect("fixture dir")
+            .filter_map(|entry| entry.ok().map(|entry| entry.path()))
+            .filter(|path| path.extension().and_then(|ext| ext.to_str()) == Some("avrolayout"))
+            .collect();
+        fixtures.sort();
+        assert!(!fixtures.is_empty(), "no avrolayout fixtures");
+
+        for path in fixtures {
+            let file_name = path
+                .file_name()
+                .and_then(|name| name.to_str())
+                .unwrap_or("fixture");
+            let xml = std::fs::read_to_string(&path).expect("fixture");
+            let layout = convert_to_value(&xml, &format!("{file_name}.json"));
+
+            assert!(
+                layout["info"]["layout"]["name"]
+                    .as_str()
+                    .is_some_and(|name| !name.is_empty()),
+                "{file_name}: layout name is empty"
+            );
+            assert!(
+                layout["layout"].as_object().is_some_and(|keys| keys
+                    .values()
+                    .any(|value| value.as_str().is_some_and(|text| !text.is_empty()))),
+                "{file_name}: every key is empty"
+            );
+        }
+    }
+
+    #[test]
+    fn avro_cdata_values_are_decoded() {
+        let xml = std::fs::read_to_string(
+            Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/avro-cdata.avrolayout"),
+        )
+        .expect("fixture");
+        let layout = convert_to_value(&xml, "cdata.json");
+
+        assert_eq!(layout["info"]["layout"]["name"], "Fixture Layout");
+        assert_eq!(layout["info"]["layout"]["version"], "1.0");
+        assert_eq!(
+            layout["info"]["layout"]["developer"]["name"],
+            "Fixture Author"
+        );
+        assert_eq!(
+            layout["info"]["layout"]["developer"]["comment"],
+            "First line & second line."
+        );
+        assert_eq!(layout["info"]["type"], "fixed");
+        assert_eq!(layout["info"]["version"], "3");
+        assert_eq!(layout["layout"]["Key_a_Normal"], "ا");
+        assert_eq!(layout["layout"]["Key_Less_Normal"], "<");
+        assert_eq!(layout["layout"]["Key_Exclaim_Normal"], "!");
+    }
+
+    #[test]
+    fn avro_layout_with_inline_values_still_parses() {
+        let xml = "<?xml version=\"1.0\"?>\n\
+<Layout>\n\
+  <AvroKeyboardVersion>5</AvroKeyboardVersion>\n\
+  <LayoutName>Inline Layout</LayoutName>\n\
+  <KeyData>\n\
+    <Key_A_Normal>a</Key_A_Normal>\n\
+  </KeyData>\n\
+</Layout>\n";
+        let layout = convert_to_value(xml, "inline.json");
+
+        assert_eq!(layout["info"]["layout"]["name"], "Inline Layout");
+        assert_eq!(layout["layout"]["Key_a_Normal"], "a");
+    }
+
+    #[test]
+    fn avro_layout_needs_a_name() {
+        let xml = "<?xml version=\"1.0\"?>\n\
+<Layout>\n\
+  <AvroKeyboardVersion>5</AvroKeyboardVersion>\n\
+  <LayoutName>\n    <![CDATA[]]>\n  </LayoutName>\n\
+</Layout>\n";
+        let dir = std::env::temp_dir().join(format!("shanti-layout-tests-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("create temp dir");
+        assert_eq!(
+            convert_avro_layout(xml, &dir.join("nameless.json")),
+            ConversionResult::UnsupportedLayout
+        );
+    }
+
+    #[test]
+    fn other_avro_versions_are_unsupported() {
+        let xml = "<?xml version=\"1.0\"?>\n\
+<Layout>\n\
+  <AvroKeyboardVersion>4</AvroKeyboardVersion>\n\
+  <LayoutName>Old Layout</LayoutName>\n\
+</Layout>\n";
+        let dir = std::env::temp_dir().join(format!("shanti-layout-tests-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("create temp dir");
+        assert_eq!(
+            convert_avro_layout(xml, &dir.join("old.json")),
+            ConversionResult::UnsupportedLayout
+        );
     }
 }

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Layout>
+  <AvroKeyboardVersion>5</AvroKeyboardVersion>
+  <LayoutName>
+    <![CDATA[Fixture Layout]]>
+  </LayoutName>
+  <LayoutVersion>
+    <![CDATA[1.0]]>
+  </LayoutVersion>
+  <DeveloperName>
+    <![CDATA[Fixture Author]]>
+  </DeveloperName>
+  <DeveloperComment>
+    <![CDATA[First line & second line.]]>
+  </DeveloperComment>
+  <ImageNormalShift>
+    <![CDATA[AAAA]]>
+  </ImageNormalShift>
+  <KeyData>
+    <Key_A_Normal>
+      <![CDATA[ا]]>
+    </Key_A_Normal>
+    <Key_Comma_Shift>
+      <![CDATA[<]]>
+    </Key_Comma_Shift>
+    <Key_1_Shift>
+      <![CDATA[!]]>
+    </Key_1_Shift>
+  </KeyData>
+</Layout>
