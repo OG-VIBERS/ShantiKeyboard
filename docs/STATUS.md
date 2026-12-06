@@ -1,6 +1,6 @@
 # Shanti Keyboard — Project Status and Gap Register
 
-**Last audited:** 2026-12-01 (Rust-only engine migration; releases `shanti-alpha.1.6` and `shanti-alpha.1.7` published from the canonical repository).
+**Last audited:** 2026-12-06 (releases `shanti-alpha.1.6` through `shanti-alpha.1.8` published from the canonical repository; 1.8 gives the top bar normal Adwaita window decorations and fixes third-party Avro layout import).
 **Development branch:** `develop` (the only branch).
 **Scope of this register:** GNOME + IBus only. Fcitx lives on the separate
 `fcitx-support` branch; Windows and macOS are out of scope.
@@ -47,7 +47,7 @@ deleted. Releases are Flatpak-only.
 | Engine | Rust libibus shell renders `shanti-core` | `crates/shanti-ibus/src/main.rs` |
 | Crates | `shanti-config`, `shanti-paths`, `shanti-keysyms`, `shanti-core`, `shanti-layout`, `shanti-desktop`, `shanti-gui`, `shanti-ibus` | `crates/*/Cargo.toml` |
 | Distribution | Flatpak-only build/install; portable path deleted | `tools/build.sh`, `CHANGELOG.md` |
-| Release | `shanti-alpha.1.7` published; `.flatpakref` live and commits carry the collection binding | `release-tag.txt`, `.github/release-notes.md` |
+| Release | `shanti-alpha.1.8` published; `.flatpakref` live and commits carry the collection binding | `release-tag.txt`, `.github/release-notes.md` |
 | Fcitx | Out of branch scope; no Fcitx sources remain on `develop` | `docs/REWRITE-PLAN.md:8` |
 | Settings | `$XDG_CONFIG_HOME/Shanti/Shanti.conf`, QSettings INI | `crates/shanti-paths/src/lib.rs:99-107` |
 | Data | `~/.local/share/shanti-keyboard` | `crates/shanti-paths/src/lib.rs:63-66` |
