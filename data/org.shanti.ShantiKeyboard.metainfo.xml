@@ -18,6 +18,7 @@
     <url type="bugtracker">https://github.com/OG-VIBERS/ShantiKeyboard/issues</url>
     <icon type="remote" width="48" height="48">https://raw.githubusercontent.com/OG-VIBERS/ShantiKeyboard/develop/data/48.png</icon>
     <releases>
+        <release version="shanti-alpha.1.8" date="2026-12-06"/>
         <release version="shanti-alpha.1.4" date="2026-10-21"/>
     </releases>
 </component>
