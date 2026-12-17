@@ -235,7 +235,7 @@ impl SettingsDialog {
 
         add_switch(
             &general_group,
-            "Enter key closes previous window",
+            "Enter key closes preview window",
             &settings,
             |s| s.enter_key_closes_prev_win,
             |s, on| s.enter_key_closes_prev_win = on,
@@ -319,7 +319,7 @@ impl SettingsDialog {
 
         add_switch(
             &fixed_group,
-            "Show previous window",
+            "Show preview window",
             &settings,
             |s| s.show_prev_win_fixed,
             |s, on| s.show_prev_win_fixed = on,

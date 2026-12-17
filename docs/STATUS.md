@@ -76,6 +76,7 @@ deleted. Releases are Flatpak-only.
 | G8 | Portable source/install path removed; `tools/build.sh` is Flatpak-only and `tools/install.sh` is deleted. | `tools/build.sh` |
 | G11 | `src/engine/fcitx/` residue deleted. | `develop` tree |
 | G13 | Engine exited after 1–2 keys because the Rust `Text` wrapper freed `IBusText` objects libibus retains. | `docs/ENGINE-EXIT-ROOT-CAUSE.md` |
+| G14 | Engine aborted with `SIGABRT` when the suggestion preview window was disabled (`CandidateWin\Phonetic=false` or `FixedLayout\ShowPrevWin=false`): lonely suggestions have no candidates, but the shell called `set_cursor_pos` on the empty lookup table, tripping libibus's cursor assertion. The shell now renders only the preedit for lonely suggestions, matching upstream, and the GTK/README labels say "Preview window". | `crates/shanti-ibus/src/render.rs`, `crates/shanti-core/src/engine.rs`, `crates/shanti-gui/src/settings_dialog.rs` |
 
 ## 3. Dropped / unsupported
 

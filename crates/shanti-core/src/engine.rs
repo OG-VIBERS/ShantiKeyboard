@@ -664,6 +664,28 @@ mod tests {
     }
 
     #[test]
+    fn disabled_phonetic_preview_still_types_and_commits() {
+        // With CandidateWin\Phonetic=false riti returns a lonely suggestion
+        // (no candidate list, direct preedit text); the shell must still be
+        // able to render and commit it.
+        let store = shanti_config::Config::parse("[settings]\nCandidateWin\\Phonetic=false\n");
+        let mut c = ShantiCore::with_settings_store(Some(store));
+        for key in b"ami" {
+            assert!(matches!(
+                c.key_event(*key as u32, 0),
+                KeyAction::UpdateCandidates
+            ));
+        }
+        assert!(c.auxiliary_text().is_none());
+        assert_eq!(c.candidate_count(), 0);
+        assert_eq!(c.preedit_text(), "আমি");
+        let action = c.key_event(keysym::SPACE, 0);
+        assert!(matches!(action, KeyAction::Commit { pass_after: true }));
+        assert_eq!(c.last_committed(), "আমি");
+        assert!(!c.ctx.ongoing_input_session());
+    }
+
+    #[test]
     fn settings_map_to_default_riti_config() {
         // The engine defaults come from the GUI store: no file -> the map's
         // hm defaults (e.g. phonetic suggestions enabled, horizontal

@@ -1,4 +1,9 @@
 # Change Log
+## Unreleased
+
+* **Fixed the IBus engine aborting when a suggestion preview window is disabled.** With `CandidateWin\Phonetic=false` or `FixedLayout\ShowPrevWin=false`, riti returns a lonely suggestion with no candidate table; the Rust shell still set the lookup-table cursor on that empty table, tripping libibus's `g_assert(cursor_pos < len)` and killing the engine, so Bangla typing stopped working. The shell now renders only the preedit for lonely suggestions, matching upstream, and typing and committing work again with the candidate/preview window off.
+* **Renamed the "Previous window" setting labels to "Preview window"** in the GTK settings dialog and both READMEs, matching the original upstream wording (internal config keys are unchanged).
+
 ## shanti-alpha.1.8
 
 * **Fixed installing Avro Keyboard 5 layouts whose values live in CDATA.** The converter only read values that sat on the same line as their tag, so a real `.avrolayout` — every value wrapped in a multi-line `<![CDATA[...]]>` block — was installed with an empty name and empty keys, and the layout picker hid the entry because its name was empty. The Avro reader now scans the whole document, unwraps CDATA, decodes entities outside CDATA, and refuses a layout with no name instead of installing an unusable file.

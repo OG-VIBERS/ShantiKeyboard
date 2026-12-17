@@ -36,7 +36,7 @@ Optional switches that control how fixed layouts compose Bangla text:
 * Traditional kar joining.
 * Modern or old kar order.
 * Number pad support.
-* Previous-window suggestions.
+* Preview-window suggestions.
 
 === Layout tools
 
@@ -147,8 +147,8 @@ The icon menu in the top bar opens **About current keyboard layout** and
 |Page |Option |What it controls
 
 |General
-|Enter key closes previous window
-|Closes the previous-window suggestion list when you press Enter.
+|Enter key closes preview window
+|Closes the preview-window suggestion list when you press Enter.
 
 |General
 |Smart quoting
@@ -175,8 +175,8 @@ The icon menu in the top bar opens **About current keyboard layout** and
 |Opens the autocorrect editor.
 
 |Fixed
-|Show previous window
-|Shows previous-window suggestions for fixed layouts.
+|Show preview window
+|Shows preview-window suggestions for fixed layouts.
 
 |Fixed
 |Auto vowel form
