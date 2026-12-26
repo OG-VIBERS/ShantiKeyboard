@@ -7,8 +7,8 @@ English | link:README.bn.adoc[বাংলা]
 image:https://img.shields.io/badge/platform-Linux-333333?logo=linux&logoColor=white[Linux] image:https://img.shields.io/badge/desktop-GNOME-41CD52?logo=gnome&logoColor=white[GNOME] image:https://img.shields.io/badge/input%20method-IBus-0F6CBD[IBus] image:https://img.shields.io/badge/distribution-Flatpak-064F8C[Flatpak] image:https://img.shields.io/badge/UI-GTK4-41CD52?logo=gnome&logoColor=white[GTK4] image:https://img.shields.io/badge/written%20in-Rust-CE422B?logo=rust&logoColor=white[Rust]
 
 Shanti Keyboard is an open-source **Bangla (Bengali) input method for Linux**
-built for **GNOME and IBus** (Wayland and X11) and written **100% in Rust** —
-with no C++ or Qt runtime. It ships as the `org.shanti.ShantiIbus` Flatpak app
+built for **GNOME and IBus** (Wayland and X11) and written **100% in Rust**.
+It ships as the `org.shanti.ShantiIbus` Flatpak app
 and includes popular phonetic and fixed keyboard layouts (**Avro Phonetic**,
 **Khipro**, **UniBijoy**, **Probhat**, **National (Jatiya)**, **Avro Easy**,
 **Borno**, and **Munir Optima**), a candidate suggestion window, autocorrect,
@@ -36,9 +36,8 @@ image::docs/screenshots/5.jpg[Shanti Keyboard Fixed layout settings dialog with 
 
 == Written in Rust
 
-Shanti Keyboard is written entirely in **Rust**, with no C++ or Qt components
-left in the codebase. This keeps startup fast, improves memory safety, and
-allows a lightweight Flatpak package without a Qt runtime.
+Shanti Keyboard is written entirely in **Rust**, keeping startup fast, memory
+safety strong, and the Flatpak package lightweight.
 
 * **GTK4/libadwaita GUI (`shanti-gui`)**: native GNOME settings window,
   floating top bar, autocorrect editor, and painted keyboard layout viewer.
@@ -46,7 +45,7 @@ allows a lightweight Flatpak package without a Qt runtime.
   `libibus` paired with the `shanti-core` engine state machine and the Rust
   `riti` typing engine (`okkhor` for Avro Phonetic).
 * **Shared Rust crates**: `shanti-config`, `shanti-paths`, `shanti-keysyms`,
-  `shanti-layout`, and `shanti-desktop` handle settings, XDG legacy migration,
+  `shanti-layout`, and `shanti-desktop` handle settings, XDG data paths,
   key mapping, layout decoding, and user-level GNOME IBus integration.
 
 == Bangla input features
@@ -94,9 +93,6 @@ Optional switches that control how fixed layouts compose Bangla text:
 * **Settings save as you change them** — there is no Apply button.
 * **CLI checks**: `--version`, `--check-data` and `--help`; `--setup-system`
   registers the GNOME input source non-interactively.
-* **Legacy-safe upgrade** from pre-rebrand installs: settings and user data
-  from the old locations are copied once into the Shanti paths, and existing
-  files are never overwritten.
 
 == Install Shanti Keyboard on Linux
 

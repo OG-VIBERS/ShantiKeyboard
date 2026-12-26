@@ -8,7 +8,7 @@ image:https://img.shields.io/badge/platform-Linux-333333?logo=linux&logoColor=wh
 
 Shanti Keyboard (শান্তি কিবোর্ড) হলো **Linux-এ GNOME ও IBus** (Wayland ও
 X11)-এর জন্য একটি ওপেন-সোর্স **বাংলা (Bengali) ইনপুট মেথড**, যা **সম্পূর্ণ
-Rust-এ লেখা** — এতে কোনো C++ বা Qt runtime নেই। এটি `org.shanti.ShantiIbus`
+Rust-এ লেখা**। এটি `org.shanti.ShantiIbus`
 Flatpak অ্যাপ হিসেবে বিতরণ করা হয় এবং এতে জনপ্রিয় phonetic ও fixed কিবোর্ড
 লেআউট (**Avro Phonetic**, **Khipro**, **UniBijoy**, **Probhat**, **National
 (Jatiya)**, **Avro Easy**, **Borno** এবং **Munir Optima**), ক্যান্ডিডেট
@@ -37,9 +37,8 @@ image::docs/screenshots/5.jpg[Shanti Keyboard Fixed layout settings dialog with 
 
 == সম্পূর্ণ Rust-এ তৈরি
 
-Shanti Keyboard সম্পূর্ণ **Rust** ভাষায় লেখা; এতে আর কোনো C++ বা Qt কম্পোনেন্ট
-নেই। এর ফলে অ্যাপটি দ্রুত চালু হয়, মেমোরি সেফটি উন্নত হয় এবং Qt runtime
-ছাড়াই একটি হালকা Flatpak প্যাকেজ তৈরি করা যায়।
+Shanti Keyboard সম্পূর্ণ **Rust** ভাষায় লেখা। এর ফলে অ্যাপটি দ্রুত চালু হয়,
+মেমোরি সেফটি উন্নত হয় এবং Flatpak প্যাকেজটি হালকা থাকে।
 
 * **GTK4/libadwaita GUI (`shanti-gui`)**: নেটিভ GNOME সেটিংস উইন্ডো,
   ফ্লোটিং টপ বার, অটোকারেক্ট এডিটর এবং আঁকা কিবোর্ড লেআউট ভিউয়ার।
@@ -47,7 +46,7 @@ Shanti Keyboard সম্পূর্ণ **Rust** ভাষায় লেখ�
   Rust FFI shell, সাথে `shanti-core` ইঞ্জিন state machine এবং Rust `riti`
   টাইপিং ইঞ্জিন (Avro Phonetic-এর জন্য `okkhor`)।
 * **শেয়ার্ড Rust crate**: `shanti-config`, `shanti-paths`, `shanti-keysyms`,
-  `shanti-layout` ও `shanti-desktop` সেটিংস, পুরনো XDG ডেটা মাইগ্রেশন, কী
+  `shanti-layout` ও `shanti-desktop` সেটিংস, XDG ডেটা পাথ, কী
   ম্যাপিং, লেআউট ডিকোডিং এবং ব্যবহারকারী-পর্যায়ের GNOME IBus ইন্টিগ্রেশন
   সামলায়।
 
@@ -98,9 +97,6 @@ Fixed লেআউটে বাংলা লেখা নিয়ন্ত্�
 * **CLI চেক**: `--version`, `--check-data` ও `--help`;
   `--setup-system` ইন্টারঅ্যাকটিভ না হয়েই GNOME ইনপুট সোর্স রেজিস্টার
   করে।
-* **পুরনো ইনস্টল থেকে নিরাপদ আপগ্রেড**: rebrand-এর আগের পুরনো পাথের
-  সেটিংস ও ইউজার ডেটা একবার Shanti পাথে কপি হয়; বিদ্যমান ফাইল কখনো
-  ওভাররাইট হয় না।
 
 == Linux-এ Shanti Keyboard ইনস্টল
 
