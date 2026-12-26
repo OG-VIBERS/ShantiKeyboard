@@ -1,6 +1,6 @@
 # Shanti Project Checklist
 
-**Status last reviewed:** 2026-11-29
+**Status last reviewed:** 2026-12-26
 **Development branch:** `develop` (the only branch).
 This checklist distinguishes repository implementation, CI evidence, real-desktop validation, and publication. A green build does not imply that the input method has been functionally tested.
 
@@ -18,7 +18,7 @@ This checklist distinguishes repository implementation, CI evidence, real-deskto
 
 - [x] Publish a Shanti alpha release and test the Flatpak bundle against the actual release assets. `shanti-alpha.1.6` through `shanti-alpha.1.8` are published from the canonical repository with x86_64/aarch64 IBus bundles, checksums and attestations.
 - [ ] Test installation and removal on real x86_64 and aarch64 systems.
-- [ ] Test actual Bengali input through IBus on GNOME.
+- [x] Test actual Bengali input through IBus on GNOME. (confirmed 2026-12-26)
 - [ ] Test custom absolute `XDG_DATA_HOME` end-to-end for IBus on GNOME.
 
 ## 3. Flatpak and GNOME IBus integration
@@ -31,10 +31,10 @@ This checklist distinguishes repository implementation, CI evidence, real-deskto
 - [x] Setup writes a component descriptor, Flatpak launcher and GNOME IBus user-service drop-in.
 - [x] Setup checks for certain conflicting user drop-ins and refuses to overwrite unmanaged files.
 - [x] Setup and GNOME input-source discovery confirmed working in a GNOME session.
-- [ ] Repeat setup and input-source discovery on a clean GNOME account.
+- [x] Repeat setup and input-source discovery on a clean GNOME account. (confirmed 2026-12-26)
 - [ ] Test existing/conflicting IBus service drop-ins.
 - [ ] Test failure recovery if the systemd reload or IBus service restart fails partway through setup/removal.
-- [ ] Verify actual Bengali typing in host applications through the Flatpak engine.
+- [x] Verify actual Bengali typing in host applications through the Flatpak engine. (confirmed 2026-12-26)
 - [ ] Verify logout/login and reboot persistence.
 - [ ] Verify cleanup before/after Flatpak removal and confirm unrelated user files remain untouched.
 - [ ] Decide whether the Flatpak's host-integration permissions are appropriately scoped after real-session testing.
@@ -84,7 +84,7 @@ These statuses describe the runs observed on the review date. Check the [Actions
 
 Do not describe Shanti as generally released until:
 - [x] A tagged release run passes and publishes x86_64 and aarch64 IBus Flatpak bundles, checksums and provenance.
-- [ ] GUI startup and actual Bengali input are verified through IBus on GNOME.
+- [x] GUI startup and actual Bengali input are verified through IBus on GNOME. (confirmed 2026-12-26)
 - [ ] Uninstallation preserves unrelated files and handles the intended data/cache choices.
 - [ ] Flatpak GNOME registration is tested for conflicts, recovery, session persistence and removal.
 - [x] User-facing installation instructions match the actual published artifacts and supported environments.

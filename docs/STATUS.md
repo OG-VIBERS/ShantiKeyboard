@@ -1,6 +1,6 @@
 # Shanti Keyboard — Project Status and Gap Register
 
-**Last audited:** 2026-12-06 (releases `shanti-alpha.1.6` through `shanti-alpha.1.8` published from the canonical repository; 1.8 gives the top bar normal Adwaita window decorations and fixes third-party Avro layout import).
+**Last audited:** 2026-12-26 (preparing `shanti-alpha.1.9`; real-session GNOME Bengali typing, Arabic→Shanti switching, and clean GNOME account setup confirmed working by the maintainer).
 **Development branch:** `develop` (the only branch).
 **Scope of this register:** GNOME + IBus only. Fcitx lives on the separate
 `fcitx-support` branch; Windows and macOS are out of scope.
@@ -47,7 +47,7 @@ deleted. Releases are Flatpak-only.
 | Engine | Rust libibus shell renders `shanti-core` | `crates/shanti-ibus/src/main.rs` |
 | Crates | `shanti-config`, `shanti-paths`, `shanti-keysyms`, `shanti-core`, `shanti-layout`, `shanti-desktop`, `shanti-gui`, `shanti-ibus` | `crates/*/Cargo.toml` |
 | Distribution | Flatpak-only build/install; portable path deleted | `tools/build.sh`, `CHANGELOG.md` |
-| Release | `shanti-alpha.1.8` published; `.flatpakref` live and commits carry the collection binding | `release-tag.txt`, `.github/release-notes.md` |
+| Release | `shanti-alpha.1.9` prepared; `.flatpakref` live and commits carry the collection binding | `release-tag.txt`, `.github/release-notes.md` |
 | Fcitx | Out of branch scope; no Fcitx sources remain on `develop` | `docs/REWRITE-PLAN.md:8` |
 | Settings | `$XDG_CONFIG_HOME/Shanti/Shanti.conf`, QSettings INI | `crates/shanti-paths/src/lib.rs:99-107` |
 | Data | `~/.local/share/shanti-keyboard` | `crates/shanti-paths/src/lib.rs:63-66` |
@@ -64,7 +64,6 @@ deleted. Releases are Flatpak-only.
 | G4 | "Five-minute health check" is documented but absent. | `docs/wiki/Troubleshooting.md` (Flatpak section) |
 | G5 | `shanti-layout::xkb_spec_for_name` duplicates `shanti-core::xkb_spec_for_name` and is unused (dead code). | `crates/shanti-layout/src/lib.rs:231`; `crates/shanti-core/src/xkb.rs:17` |
 | G9 | `tests/flatpak/` is empty; the `package-test.yml` workflow no longer exists. | `tests/flatpak/`, `.github/workflows/` |
-| G10 | Arabic→Shanti still needs real-session verification; Unicode keyval normalization was added, but the mapping is not yet confirmed on GNOME. | `crates/shanti-ibus/src/keymap.rs`, `crates/shanti-ibus/src/component.rs` |
 | G12 | Docs previously promised G1/G3/G4 behaviour that the code does not have. | §4 |
 
 ### Resolved since the previous audit
@@ -75,6 +74,7 @@ deleted. Releases are Flatpak-only.
 | G7 | C++ libibus shell replaced by the Rust `shanti-ibus` crate. | `crates/shanti-ibus/` |
 | G8 | Portable source/install path removed; `tools/build.sh` is Flatpak-only and `tools/install.sh` is deleted. | `tools/build.sh` |
 | G11 | `src/engine/fcitx/` residue deleted. | `develop` tree |
+| G10 | Arabic→Shanti Unicode keyval normalization verified working in a real GNOME session (confirmed by maintainer on 2026-12-26). | `crates/shanti-ibus/src/keymap.rs`, `crates/shanti-ibus/src/component.rs` |
 | G13 | Engine exited after 1–2 keys because the Rust `Text` wrapper freed `IBusText` objects libibus retains. | `docs/ENGINE-EXIT-ROOT-CAUSE.md` |
 | G14 | Engine aborted with `SIGABRT` when the suggestion preview window was disabled (`CandidateWin\Phonetic=false` or `FixedLayout\ShowPrevWin=false`): lonely suggestions have no candidates, but the shell called `set_cursor_pos` on the empty lookup table, tripping libibus's cursor assertion. The shell now renders only the preedit for lonely suggestions, matching upstream, and the GTK/README labels say "Preview window". | `crates/shanti-ibus/src/render.rs`, `crates/shanti-core/src/engine.rs`, `crates/shanti-gui/src/settings_dialog.rs` |
 
@@ -116,7 +116,6 @@ Recorded here, **not edited** by the documentation rewrite:
 
 | File | Stale value | Should be |
 |---|---|---|
-| `data/org.shanti.ShantiKeyboard.metainfo.xml:21` | `shanti-alpha.1.4` | current release tag |
 | `UPDATES.json:5` | `latest-version: 3.0.0` | current release tag |
 
 ## 6. Out of scope

@@ -259,13 +259,12 @@ Through phase 1, upstream-merge semantics stay mostly intact except `src/shared/
 
 ## 10. Legacy upstream input fixes — implemented (2026-11-29)
 
-**Status: implemented, pending real-session confirmation.** Both items are
+**Status: implemented and verified in a real GNOME session (2026-12-26).** Both items are
 inherited upstream defects (see the 2026-11-29 decision-log row): they predate
 the Rust rewrite and the Flatpak, are still present in `upstream/develop`, and
-are therefore divergence work under §7 rather than phase-3 regressions. Both
-still need real-session validation (Checklist §2–§3); CI cannot prove input
-delivery. The Arabic→Shanti case is still reported as typing "random" Bangla;
-the remaining mapping defect is tracked as G10 in [STATUS.md](STATUS.md).
+are therefore divergence work under §7 rather than phase-3 regressions. Real
+GNOME Bengali typing and Arabic→Shanti switching were confirmed working in a
+real GNOME session on 2026-12-26 (G10 resolved in [STATUS.md](STATUS.md)).
 
 **Deviation from the plan below:** the name→XKB table lives in `shanti-core`
 (`src/xkb.rs`, exposed as `shanti_core::xkb_spec_for_name`), not in
