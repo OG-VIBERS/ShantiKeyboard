@@ -1,5 +1,5 @@
 # Change Log
-## Unreleased
+## shanti-alpha.1.9
 
 * **Fixed the IBus engine aborting when a suggestion preview window is disabled.** With `CandidateWin\Phonetic=false` or `FixedLayout\ShowPrevWin=false`, riti returns a lonely suggestion with no candidate table; the Rust shell still set the lookup-table cursor on that empty table, tripping libibus's `g_assert(cursor_pos < len)` and killing the engine, so Bangla typing stopped working. The shell now renders only the preedit for lonely suggestions, matching upstream, and typing and committing work again with the candidate/preview window off.
 * **Renamed the "Previous window" setting labels to "Preview window"** in the GTK settings dialog and both READMEs, matching the original upstream wording (internal config keys are unchanged).
