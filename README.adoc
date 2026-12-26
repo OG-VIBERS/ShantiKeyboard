@@ -1,18 +1,55 @@
 = Shanti Keyboard
 
-**Bangla (Bengali) input for GNOME on Linux.**
+English | link:README.bn.adoc[বাংলা]
 
-image:https://img.shields.io/badge/platform-Linux-333333?logo=linux&logoColor=white[Linux] image:https://img.shields.io/badge/desktop-GNOME-41CD52?logo=gnome&logoColor=white[GNOME] image:https://img.shields.io/badge/input%20method-IBus-0F6CBD[IBus] image:https://img.shields.io/badge/distribution-Flatpak-064F8C[Flatpak] image:https://img.shields.io/badge/UI-GTK4-41CD52?logo=gnome&logoColor=white[GTK4] image:https://img.shields.io/badge/core-Rust-00599C?logo=rust&logoColor=white[Rust]
+**Fast, native Bangla (Bengali) keyboard and input method for GNOME on Linux — written entirely in Rust.**
 
-Shanti Keyboard is a Bangla input method for **GNOME with IBus**. It ships as
-the `org.shanti.ShantiIbus` Flatpak app and provides phonetic and fixed
-keyboard layouts, a candidate window, autocorrect, layout tools and a
-GTK4/libadwaita settings app.
+image:https://img.shields.io/badge/platform-Linux-333333?logo=linux&logoColor=white[Linux] image:https://img.shields.io/badge/desktop-GNOME-41CD52?logo=gnome&logoColor=white[GNOME] image:https://img.shields.io/badge/input%20method-IBus-0F6CBD[IBus] image:https://img.shields.io/badge/distribution-Flatpak-064F8C[Flatpak] image:https://img.shields.io/badge/UI-GTK4-41CD52?logo=gnome&logoColor=white[GTK4] image:https://img.shields.io/badge/written%20in-Rust-CE422B?logo=rust&logoColor=white[Rust]
+
+Shanti Keyboard is an open-source **Bangla (Bengali) input method for Linux**
+built for **GNOME and IBus** (Wayland and X11) and written **100% in Rust** —
+with no C++ or Qt runtime. It ships as the `org.shanti.ShantiIbus` Flatpak app
+and includes popular phonetic and fixed keyboard layouts (**Avro Phonetic**,
+**Khipro**, **UniBijoy**, **Probhat**, **National (Jatiya)**, **Avro Easy**,
+**Borno**, and **Munir Optima**), a candidate suggestion window, autocorrect,
+layout tools, and a native GTK4/libadwaita settings app.
 
 NOTE: Shanti Keyboard is experimental software under active development. Back
 up important data, and report problems in this repository's issue tracker.
 
-== Features
+== Screenshots
+
+.Bangla phonetic typing in GNOME with the candidate suggestion window and floating top bar
+image::docs/screenshots/1.jpg[Shanti Keyboard typing Bangla phonetically on GNOME with candidate suggestions and floating top bar]
+
+.Floating top bar for quick layout switching, layout viewer, and settings
+image::docs/screenshots/3.jpg[Shanti Keyboard floating top bar in GTK4 and libadwaita]
+
+.Built-in keyboard layout viewer showing the UniBijoy Bangla layout
+image::docs/screenshots/2.jpg[Shanti Keyboard UniBijoy fixed Bangla keyboard layout viewer with Normal and AltGr views]
+
+.GTK4/libadwaita Settings — General preferences
+image::docs/screenshots/4.jpg[Shanti Keyboard General settings dialog in GTK4 and libadwaita]
+
+.GTK4/libadwaita Settings — Fixed keyboard layout options
+image::docs/screenshots/5.jpg[Shanti Keyboard Fixed layout settings dialog with Bangla composition options]
+
+== Written in Rust
+
+Shanti Keyboard is written entirely in **Rust**, with no C++ or Qt components
+left in the codebase. This keeps startup fast, improves memory safety, and
+allows a lightweight Flatpak package without a Qt runtime.
+
+* **GTK4/libadwaita GUI (`shanti-gui`)**: native GNOME settings window,
+  floating top bar, autocorrect editor, and painted keyboard layout viewer.
+* **IBus engine (`ibus-engine-shanti` / `shanti-ibus`)**: Rust FFI shell around
+  `libibus` paired with the `shanti-core` engine state machine and the Rust
+  `riti` typing engine (`okkhor` for Avro Phonetic).
+* **Shared Rust crates**: `shanti-config`, `shanti-paths`, `shanti-keysyms`,
+  `shanti-layout`, and `shanti-desktop` handle settings, XDG legacy migration,
+  key mapping, layout decoding, and user-level GNOME IBus integration.
+
+== Bangla input features
 
 === Typing
 
@@ -61,7 +98,7 @@ Optional switches that control how fixed layouts compose Bangla text:
   from the old locations are copied once into the Shanti paths, and existing
   files are never overwritten.
 
-== Installation
+== Install Shanti Keyboard on Linux
 
 Requirements: Linux with GNOME and IBus, plus Flatpak with the Flathub remote.
 
@@ -91,7 +128,7 @@ flatpak install --user ./shanti-ibus-x86_64.flatpak
 
 Use the `aarch64` bundle on ARM64 systems.
 
-== Set up Shanti
+== Set up Shanti on GNOME
 
 . Launch **Shanti Keyboard (IBus)** from the app grid. A floating top bar
   appears.
@@ -107,7 +144,7 @@ directories. If the status reports an unmanaged IBus override, the app refuses
 to overwrite it. Resolve or remove that file, then run **Set up / repair**
 again.
 
-== Using Shanti
+== Using Shanti Keyboard
 
 === Choose a layout
 
@@ -236,7 +273,7 @@ The icon menu in the top bar opens **About current keyboard layout** and
 
 `XDG_CONFIG_HOME` and `XDG_DATA_HOME` are honoured when set.
 
-== Uninstallation
+== Uninstall
 
 . Open **Settings → GNOME IBus Integration → Remove integration**.
 . If Shanti is still listed, remove it in **GNOME Settings → Keyboard →

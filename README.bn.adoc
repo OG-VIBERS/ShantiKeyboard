@@ -1,18 +1,57 @@
 = Shanti Keyboard (শান্তি কিবোর্ড)
 
-**Linux-এ GNOME-এর জন্য বাংলা (Bengali) ইনপুট।**
+link:README.adoc[English] | বাংলা
 
-image:https://img.shields.io/badge/platform-Linux-333333?logo=linux&logoColor=white[Linux] image:https://img.shields.io/badge/desktop-GNOME-41CD52?logo=gnome&logoColor=white[GNOME] image:https://img.shields.io/badge/input%20method-IBus-0F6CBD[IBus] image:https://img.shields.io/badge/distribution-Flatpak-064F8C[Flatpak] image:https://img.shields.io/badge/UI-GTK4-41CD52?logo=gnome&logoColor=white[GTK4] image:https://img.shields.io/badge/core-Rust-00599C?logo=rust&logoColor=white[Rust]
+**Linux-এ GNOME-এর জন্য দ্রুত, নেটিভ বাংলা (Bengali) কিবোর্ড ও ইনপুট মেথড — সম্পূর্ণ Rust-এ লেখা।**
 
-Shanti Keyboard হলো **GNOME + IBus**-এর জন্য একটি বাংলা ইনপুট মেথড। এটি
-`org.shanti.ShantiIbus` Flatpak অ্যাপ হিসেবে বিতরণ করা হয় এবং এতে
-phonetic ও fixed কিবোর্ড লেআউট, ক্যান্ডিডেট উইন্ডো, অটোকারেক্ট, লেআউট
-টুল এবং GTK4/libadwaita সেটিংস অ্যাপ রয়েছে।
+image:https://img.shields.io/badge/platform-Linux-333333?logo=linux&logoColor=white[Linux] image:https://img.shields.io/badge/desktop-GNOME-41CD52?logo=gnome&logoColor=white[GNOME] image:https://img.shields.io/badge/input%20method-IBus-0F6CBD[IBus] image:https://img.shields.io/badge/distribution-Flatpak-064F8C[Flatpak] image:https://img.shields.io/badge/UI-GTK4-41CD52?logo=gnome&logoColor=white[GTK4] image:https://img.shields.io/badge/written%20in-Rust-CE422B?logo=rust&logoColor=white[Rust]
+
+Shanti Keyboard (শান্তি কিবোর্ড) হলো **Linux-এ GNOME ও IBus** (Wayland ও
+X11)-এর জন্য একটি ওপেন-সোর্স **বাংলা (Bengali) ইনপুট মেথড**, যা **সম্পূর্ণ
+Rust-এ লেখা** — এতে কোনো C++ বা Qt runtime নেই। এটি `org.shanti.ShantiIbus`
+Flatpak অ্যাপ হিসেবে বিতরণ করা হয় এবং এতে জনপ্রিয় phonetic ও fixed কিবোর্ড
+লেআউট (**Avro Phonetic**, **Khipro**, **UniBijoy**, **Probhat**, **National
+(Jatiya)**, **Avro Easy**, **Borno** এবং **Munir Optima**), ক্যান্ডিডেট
+সাজেশন উইন্ডো, অটোকারেক্ট, লেআউট টুল এবং নেটিভ GTK4/libadwaita সেটিংস অ্যাপ
+রয়েছে।
 
 NOTE: Shanti Keyboard এখনো experimental এবং সক্রিয়ভাবে উন্নয়নাধীন। গুরুত্বপূর্ণ
 ডেটা ব্যাকআপ রাখুন এবং সমস্যা এই রিপোজিটরির issue tracker-এ জানান।
 
-== বৈশিষ্ট্য
+== স্ক্রিনশট
+
+.GNOME-এ ক্যান্ডিডেট সাজেশন উইন্ডো ও ফ্লোটিং টপ বারসহ phonetic বাংলা টাইপিং
+image::docs/screenshots/1.jpg[Shanti Keyboard typing Bangla phonetically on GNOME with candidate suggestions and floating top bar]
+
+.দ্রুত লেআউট পরিবর্তন, লেআউট ভিউয়ার ও সেটিংসের জন্য ফ্লোটিং টপ বার
+image::docs/screenshots/3.jpg[Shanti Keyboard floating top bar in GTK4 and libadwaita]
+
+.UniBijoy বাংলা লেআউটসহ বিল্ট-ইন কিবোর্ড লেআউট ভিউয়ার
+image::docs/screenshots/2.jpg[Shanti Keyboard UniBijoy fixed Bangla keyboard layout viewer with Normal and AltGr views]
+
+.GTK4/libadwaita সেটিংস — General পছন্দসমূহ
+image::docs/screenshots/4.jpg[Shanti Keyboard General settings dialog in GTK4 and libadwaita]
+
+.GTK4/libadwaita সেটিংস — Fixed কিবোর্ড লেআউট অপশন
+image::docs/screenshots/5.jpg[Shanti Keyboard Fixed layout settings dialog with Bangla composition options]
+
+== সম্পূর্ণ Rust-এ তৈরি
+
+Shanti Keyboard সম্পূর্ণ **Rust** ভাষায় লেখা; এতে আর কোনো C++ বা Qt কম্পোনেন্ট
+নেই। এর ফলে অ্যাপটি দ্রুত চালু হয়, মেমোরি সেফটি উন্নত হয় এবং Qt runtime
+ছাড়াই একটি হালকা Flatpak প্যাকেজ তৈরি করা যায়।
+
+* **GTK4/libadwaita GUI (`shanti-gui`)**: নেটিভ GNOME সেটিংস উইন্ডো,
+  ফ্লোটিং টপ বার, অটোকারেক্ট এডিটর এবং আঁকা কিবোর্ড লেআউট ভিউয়ার।
+* **IBus ইঞ্জিন (`ibus-engine-shanti` / `shanti-ibus`)**: `libibus`-এর ওপর
+  Rust FFI shell, সাথে `shanti-core` ইঞ্জিন state machine এবং Rust `riti`
+  টাইপিং ইঞ্জিন (Avro Phonetic-এর জন্য `okkhor`)।
+* **শেয়ার্ড Rust crate**: `shanti-config`, `shanti-paths`, `shanti-keysyms`,
+  `shanti-layout` ও `shanti-desktop` সেটিংস, পুরনো XDG ডেটা মাইগ্রেশন, কী
+  ম্যাপিং, লেআউট ডিকোডিং এবং ব্যবহারকারী-পর্যায়ের GNOME IBus ইন্টিগ্রেশন
+  সামলায়।
+
+== বাংলা ইনপুট বৈশিষ্ট্য
 
 === টাইপিং
 
@@ -63,7 +102,7 @@ Fixed লেআউটে বাংলা লেখা নিয়ন্ত্�
   সেটিংস ও ইউজার ডেটা একবার Shanti পাথে কপি হয়; বিদ্যমান ফাইল কখনো
   ওভাররাইট হয় না।
 
-== ইনস্টল
+== Linux-এ Shanti Keyboard ইনস্টল
 
 প্রয়োজন: GNOME ও IBusসহ Linux, এবং Flathub remote-সহ Flatpak।
 
@@ -93,7 +132,7 @@ flatpak install --user ./shanti-ibus-x86_64.flatpak
 
 ARM64 সিস্টেমে `aarch64` বান্ডল ব্যবহার করুন।
 
-== Shanti সেট আপ
+== GNOME-এ Shanti সেট আপ
 
 . অ্যাপ গ্রিড থেকে **Shanti Keyboard (IBus)** চালু করুন। একটি ফ্লোটিং
   টপ বার দেখা যাবে।
@@ -109,7 +148,7 @@ ARM64 সিস্টেমে `aarch64` বান্ডল ব্যবহা�
 তা ওভাররাইট করতে অস্বীকার করে। ওই ফাইল সরিয়ে বা সমাধান করে আবার
 **Set up / repair** চালান।
 
-== Shanti ব্যবহার
+== Shanti Keyboard ব্যবহার
 
 === লেআউট বাছাই
 
