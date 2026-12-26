@@ -57,6 +57,7 @@ Shanti Keyboard সম্পূর্ণ **Rust** ভাষায় লেখ�
 * **Avro Phonetic** ও **Khipro** দিয়ে phonetic (transliteration) ইনপুট।
 * Fixed লেআউট: **Avro Easy**, **Borno**, **Munir Optima**, **National
   (Jatiya)**, **Probhat** এবং **UniBijoy**।
+* অতিরিক্ত আরবি phonetic টাইপিংয়ের জন্য বিল্ট-ইন **Kyo Arabic** লেআউট।
 * ডিফল্টভাবে Unicode আউটপুট; চাইলে **ANSI (পুরনো Bijoy)** এনকোডিং।
 * Phonetic ইনপুটের জন্য অভিধানভিত্তিক সাজেশনসহ ক্যান্ডিডেট উইন্ডো —
   অনুভূমিক বা উল্লম্ব, ঐচ্ছিক ইংরেজি সাজেশন এবং ক্লিক করে ক্যান্ডিডেট

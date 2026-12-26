@@ -55,6 +55,7 @@ safety strong, and the Flatpak package lightweight.
 * Phonetic (transliteration) input with **Avro Phonetic** and **Khipro**.
 * Fixed layouts: **Avro Easy**, **Borno**, **Munir Optima**, **National
   (Jatiya)**, **Probhat** and **UniBijoy**.
+* Ships with the **Kyo Arabic** layout for additional Arabic phonetic typing.
 * Unicode output by default, with an optional **ANSI (legacy Bijoy)** encoding.
 * Candidate window for phonetic input with dictionary suggestions, horizontal
   or vertical orientation, optional English suggestions and clickable
