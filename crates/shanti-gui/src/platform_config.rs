@@ -47,11 +47,17 @@ pub fn is_app_indicator_enabled() -> bool {
     }
 }
 
+use std::sync::OnceLock;
+
 /// AppIndicator support detection. GNOME hides traditional tray icons unless
 /// one of these extensions is enabled; the top bar uses this to decide whether
-/// a hidden bar can be brought back from a tray.
+/// a hidden bar can be brought back from a tray. Cached per process so UI
+/// clicks do not spawn `gnome-extensions` synchronously on every popover open.
 pub fn should_show_tray_icon() -> bool {
-    detect_desktop_environment() != DesktopEnvironment::Gnome || is_app_indicator_enabled()
+    static CACHED: OnceLock<bool> = OnceLock::new();
+    *CACHED.get_or_init(|| {
+        detect_desktop_environment() != DesktopEnvironment::Gnome || is_app_indicator_enabled()
+    })
 }
 
 fn read_dconf_key(key: &str) -> String {

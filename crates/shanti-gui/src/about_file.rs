@@ -86,9 +86,11 @@ impl AboutFile {
             .content(&content)
             .build();
 
-        let window_c = window.clone();
+        let window_weak = window.downgrade();
         ok_btn.connect_clicked(move |_| {
-            window_c.close();
+            if let Some(window) = window_weak.upgrade() {
+                window.close();
+            }
         });
 
         window.present();

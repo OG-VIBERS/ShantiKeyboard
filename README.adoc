@@ -19,7 +19,7 @@ up important data, and report problems in this repository's issue tracker.
 
 == Screenshots
 
-.Bangla phonetic typing in GNOME with the candidate suggestion window and floating top bar
+.Bangla phonetic typing in GNOME with the candidate suggestion window
 image::docs/screenshots/1.jpg[Shanti Keyboard typing Bangla phonetically on GNOME with candidate suggestions and floating top bar]
 
 .Floating top bar for quick layout switching, layout viewer, and settings
@@ -28,10 +28,10 @@ image::docs/screenshots/3.jpg[Shanti Keyboard floating top bar]
 .Built-in keyboard layout viewer showing the UniBijoy Bangla layout
 image::docs/screenshots/2.jpg[Shanti Keyboard UniBijoy fixed Bangla keyboard layout viewer with Normal and AltGr views]
 
-.Settings — General preferences
+.Layout selector
 image::docs/screenshots/4.jpg[Shanti Keyboard General settings dialog]
 
-.Settings — Fixed keyboard layout options
+.Settings
 image::docs/screenshots/5.jpg[Shanti Keyboard Fixed layout settings dialog with Bangla composition options]
 
 == Written in Rust
@@ -55,7 +55,11 @@ safety strong, and the Flatpak package lightweight.
 * Phonetic (transliteration) input with **Avro Phonetic** and **Khipro**.
 * Fixed layouts: **Avro Easy**, **Borno**, **Munir Optima**, **National
   (Jatiya)**, **Probhat** and **UniBijoy**.
-* Ships with the **Kyo Arabic** layout for additional Arabic phonetic typing.
+* Ships with **Kyo (Arabic)** phonetic and **Arabic Standard (PC 101)** fixed
+  layouts (bundled, disabled by default; enable them in Settings → Layouts).
+* Bundled offline **English**, **Arabic**, and **Bangla** dictionaries and
+  static context bigrams (zero personalization, zero network access), loaded in
+  the background so startup stays instant.
 * Unicode output by default, with an optional **ANSI (legacy Bijoy)** encoding.
 * Candidate window for phonetic input with dictionary suggestions, horizontal
   or vertical orientation, optional English suggestions and clickable
@@ -321,11 +325,29 @@ data (`data/`, `src/engine/riti/data/`: layouts, dictionary, suffix, regex,
 autocorrect and font), both under their original licenses. The rest of the
 application — the GUI, engine state machine, settings and path
 handling, layout model, desktop integration and libibus shell — is maintained
-in this repository. The Avro Phonetic behaviour comes from the `okkhor` crate
-used by `riti`. Attribution for the retained engine and data goes to the
-OpenBangla Keyboard and `riti` contributors.
+in this repository.
+
+* **Upstream codebases & engines**:
+  https://github.com/OG-VIBERS/ShantiMobile[ShantiMobile] (GPL-3.0-or-later),
+  https://github.com/OpenBangla/OpenBangla-Keyboard[OpenBangla Keyboard]
+  (GPL-3.0-or-later),
+  https://github.com/OpenBangla/riti[`riti`] (GPL-3.0-or-later),
+  https://github.com/OpenBangla/okkhor[`okkhor`] (GPL-3.0-or-later), and
+  https://www.omicronlab.com/avro-keyboard.html[Avro Keyboard] (OmicronLab,
+  MPL-2.0).
+* **Layouts, dictionaries & fonts**:
+  **Kyo Arabic Phonetic** by Abdullah Al Mahmud
+  (https://www.facebook.com/almahmud1234[Facebook], GPL-3.0-or-later);
+  **Arabic Standard (PC 101)** from ShantiMobile (GPL-3.0-or-later);
+  Bangla dictionary, suffix, and regex data from OpenBangla / `riti`
+  contributors; offline 50k English and Arabic wordlists and bigram tables from
+  https://github.com/hermitdave/FrequencyWords[HermitDave FrequencyWords]
+  (MIT / CC-BY-SA); and the **Kalpurush** Bengali font (SIL OFL).
+* **Libraries & toolkits**: GTK4 and libadwaita (`gtk4-rs`, `libadwaita-rs`),
+  IBus, `libxkbcommon`, `serde`, `serde_json`, and `zstd`.
 
 == License
 
 This project is licensed under the GNU General Public License version 3 or
-later.
+later (`GPL-3.0-or-later`). Bundled layouts, dictionaries, fonts, and
+third-party libraries remain under their original licenses.

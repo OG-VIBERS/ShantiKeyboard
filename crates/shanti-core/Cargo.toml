@@ -2,7 +2,7 @@
 name = "shanti-core"
 version = "0.1.0"
 edition = "2021"
-license = "GPL-3.0"
+license = "GPL-3.0-or-later"
 description = "Engine core for the Shanti rewrite: settings application, key-event state machine, suggestion handling and the riti session used by the IBus engine."
 publish = false
 
@@ -11,6 +11,8 @@ crate-type = ["lib"]
 
 [dependencies]
 riti = { path = "../../src/engine/riti" }
+serde = "1.0"
+serde_json = "1.0"
 shanti-config = { path = "../shanti-config" }
 shanti-paths = { path = "../shanti-paths" }
 shanti-keysyms = { path = "../shanti-keysyms" }

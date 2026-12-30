@@ -24,6 +24,7 @@ pub enum LayoutKind {
     Fixed,
     Phonetic,
     Khipro,
+    Kyo,
 }
 
 /// `LayoutDesc` — everything AboutFile shows and LayoutViewer branches on.
@@ -39,6 +40,8 @@ pub struct LayoutDesc {
     pub image: String,
     pub dev_name: String,
     pub dev_comment: String,
+    pub enabled_by_default: bool,
+    pub language: String,
 }
 
 /// A parsed layout file: its description plus the untouched document, so the
@@ -73,10 +76,22 @@ impl LayoutFile {
             .and_then(|i| i.get("type"))
             .and_then(Value::as_str)
             .unwrap_or("");
+        let language = doc
+            .get("language")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_string();
+        let enabled_by_default = doc
+            .get("enabled_by_default")
+            .and_then(Value::as_bool)
+            .unwrap_or(true);
         let name = get("name");
-        let kind = if type_name == "transliteration" {
+        let kind = if type_name == "transliteration" || type_name == "phonetic" {
             if name == "Khipro" {
                 LayoutKind::Khipro
+            } else if name == "Kyo (Arabic)" || name.eq_ignore_ascii_case("kyo") || language == "ar"
+            {
+                LayoutKind::Kyo
             } else {
                 LayoutKind::Phonetic
             }
@@ -120,6 +135,8 @@ impl LayoutFile {
             image,
             dev_name: dev("name"),
             dev_comment: dev("comment"),
+            enabled_by_default,
+            language,
         }
     }
 
@@ -202,17 +219,32 @@ fn base91_decode(text: &[u8]) -> Vec<u8> {
     out
 }
 
+/// Maximum decompressed size allowed for an embedded layout image (16 MiB).
+/// Shipped Avro Phonetic and Khipro PNGs are well under 1 MiB.
+pub const MAX_IMAGE_BYTES: usize = 16 * 1024 * 1024;
+
 /// `LayoutViewer::decodeAndDecompress`: base91 decode then ZSTD decompress.
 ///
 /// Qt logs and falls back to the base91-decoded bytes whenever the frame
 /// reports an error or an unknown content size; this port falls back on any
 /// decompression failure, which is identical for every shipped layout image
 /// (they all carry a known frame size) and additionally handles a
-/// size-less frame Qt would have refused to show.
+/// size-less frame Qt would have refused to show. Decompressed output is
+/// capped at [`MAX_IMAGE_BYTES`] to guard against zstd decompression bombs.
 pub fn decode_image(image: &str) -> Vec<u8> {
+    use std::io::Read;
+
     let decoded = base91_decode(image.as_bytes());
-    match zstd::stream::decode_all(&decoded[..]) {
-        Ok(bytes) => bytes,
+    let Ok(decoder) = zstd::stream::Decoder::new(&decoded[..]) else {
+        return decoded;
+    };
+    let mut out = Vec::new();
+    match decoder
+        .take((MAX_IMAGE_BYTES + 1) as u64)
+        .read_to_end(&mut out)
+    {
+        Ok(_) if out.len() > MAX_IMAGE_BYTES => Vec::new(),
+        Ok(_) => out,
         Err(_) => decoded,
     }
 }

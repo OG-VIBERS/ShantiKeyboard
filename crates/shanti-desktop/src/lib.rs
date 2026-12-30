@@ -17,10 +17,13 @@
 
 use std::ffi::OsStr;
 use std::fmt;
-use std::fs;
-use std::io;
-use std::os::unix::fs::PermissionsExt;
+use std::fs::{self, OpenOptions};
+use std::io::{self, Write};
+use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
+
+static TMP_COUNTER: AtomicU64 = AtomicU64::new(0);
 
 pub const APP_ID: &str = "org.shanti.ShantiIbus";
 pub const SERVICE_UNIT: &str = "org.freedesktop.IBus.session.GNOME.service";
@@ -222,13 +225,33 @@ pub fn atomic_write(path: &Path, contents: &[u8], mode: u32) -> io::Result<()> {
             path.display()
         )));
     }
-    if let Some(parent) = path.parent() {
+    let parent = path.parent().unwrap_or_else(|| Path::new("."));
+    if !parent.as_os_str().is_empty() {
         fs::create_dir_all(parent)?;
     }
-    // Write to a sibling temp file then rename, mirroring QSaveFile::commit().
-    let tmp = path.with_extension("shanti-tmp");
-    fs::write(&tmp, contents)?;
-    fs::set_permissions(&tmp, fs::Permissions::from_mode(mode))?;
+    // Use a unique sibling temp file opened with O_CREAT | O_EXCL so a
+    // pre-existing symlink or file at the temp path is never followed.
+    let file_name = path.file_name().and_then(|n| n.to_str()).unwrap_or("file");
+    let seq = TMP_COUNTER.fetch_add(1, Ordering::Relaxed);
+    let tmp = parent.join(format!(
+        ".{file_name}.shanti-tmp.{}.{seq}",
+        std::process::id()
+    ));
+
+    let mut file = OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .mode(mode)
+        .open(&tmp)?;
+    let write_result = file
+        .write_all(contents)
+        .and_then(|()| file.set_permissions(fs::Permissions::from_mode(mode)))
+        .and_then(|()| file.sync_all());
+    drop(file);
+    if let Err(e) = write_result {
+        let _ = fs::remove_file(&tmp);
+        return Err(e);
+    }
     match fs::rename(&tmp, path) {
         Ok(()) => Ok(()),
         Err(e) => {

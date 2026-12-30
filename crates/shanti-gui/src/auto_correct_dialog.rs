@@ -1,213 +1,32 @@
 use std::cell::RefCell;
 use std::collections::BTreeMap;
+use std::fs::OpenOptions;
+use std::io::Write;
 use std::rc::Rc;
+use std::sync::atomic::{AtomicU64, Ordering};
 
 use adw::prelude::*;
-use adw::{Toast, ToastOverlay, Window};
+use adw::{HeaderBar, NavigationPage, Toast, ToastOverlay, ToolbarView};
 use gtk::{Box as GtkBox, Button, Entry, Label, ListBox, ListBoxRow, Orientation, ScrolledWindow};
 
 use shanti_core::preview::Preview;
 
 const BUNDLED_AUTOCORRECT: &str = include_str!("../../../src/engine/riti/data/autocorrect.json");
 
-/// Autocorrect entry editor, ported from the retired Qt `AutoCorrectDialog`.
-///
-/// Bundled entries are read-only; editing or adding writes the user override
-/// file (`~/.local/share/shanti-keyboard/autocorrect.json`), which the engine
-/// merges over the bundled dictionary. The previews run through the real
-/// engine (`shanti_core::preview`), not a second transliteration parser.
-pub struct AutoCorrectDialog {
-    pub window: Window,
+static TMP_COUNTER: AtomicU64 = AtomicU64::new(0);
+
+#[derive(Clone)]
+struct AutoCorrectState {
     bundled: BTreeMap<String, String>,
     user: Rc<RefCell<BTreeMap<String, String>>>,
+    merged: Rc<RefCell<Vec<(String, String)>>>,
     list_box: ListBox,
     replace_entry: Entry,
     with_entry: Entry,
-    preview_replace: Label,
-    preview_with: Label,
     user_path: std::path::PathBuf,
 }
 
-impl AutoCorrectDialog {
-    pub fn new() -> Self {
-        let window = Window::builder()
-            .title("Edit Phonetic AutoCorrect entries")
-            .modal(true)
-            .default_width(560)
-            .default_height(440)
-            .build();
-
-        let overlay = ToastOverlay::new();
-        overlay.set_hexpand(true);
-        overlay.set_vexpand(true);
-
-        let content = GtkBox::new(Orientation::Vertical, 8);
-        content.set_margin_top(12);
-        content.set_margin_bottom(12);
-        content.set_margin_start(12);
-        content.set_margin_end(12);
-
-        let title = Label::new(Some("Auto Correct"));
-        title.add_css_class("title-2");
-        title.set_xalign(0.0);
-        content.append(&title);
-
-        let form = GtkBox::new(Orientation::Horizontal, 8);
-        form.set_hexpand(true);
-
-        let fields = GtkBox::new(Orientation::Vertical, 4);
-        fields.set_hexpand(true);
-        let replace_entry = Entry::new();
-        replace_entry.set_placeholder_text(Some("Replace"));
-        replace_entry.set_hexpand(true);
-        let with_entry = Entry::new();
-        with_entry.set_placeholder_text(Some("With"));
-        with_entry.set_hexpand(true);
-        fields.append(&replace_entry);
-        fields.append(&with_entry);
-        form.append(&fields);
-
-        let previews = GtkBox::new(Orientation::Vertical, 4);
-        previews.set_hexpand(true);
-        let preview_replace = Label::new(None);
-        preview_replace.add_css_class("dim-label");
-        preview_replace.set_xalign(0.0);
-        let preview_with = Label::new(None);
-        preview_with.add_css_class("dim-label");
-        preview_with.set_xalign(0.0);
-        previews.append(&preview_replace);
-        previews.append(&preview_with);
-        form.append(&previews);
-
-        content.append(&form);
-
-        let list_scroll = ScrolledWindow::new();
-        list_scroll.set_hexpand(true);
-        list_scroll.set_vexpand(true);
-        let list_box = ListBox::new();
-        list_box.set_selection_mode(gtk::SelectionMode::Single);
-        list_scroll.set_child(Some(&list_box));
-        content.append(&list_scroll);
-
-        let actions = GtkBox::new(Orientation::Horizontal, 6);
-        actions.set_halign(gtk::Align::End);
-        let clear_btn = Button::with_label("Clear");
-        let update_btn = Button::with_label("Add/Update");
-        update_btn.add_css_class("suggested-action");
-        let close_btn = Button::with_label("Close");
-        close_btn.add_css_class("flat");
-        actions.append(&clear_btn);
-        actions.append(&update_btn);
-        actions.append(&close_btn);
-        content.append(&actions);
-
-        overlay.set_child(Some(&content));
-        window.set_content(Some(&overlay));
-
-        let bundled = Self::bundled_entries();
-        let user = Rc::new(RefCell::new(Self::load_user_entries()));
-        let user_path = shanti_paths::user_data_dir().join("autocorrect.json");
-        let preview = Rc::new(RefCell::new(Preview::new()));
-
-        let dialog = Self {
-            window,
-            bundled,
-            user,
-            list_box,
-            replace_entry,
-            with_entry,
-            preview_replace,
-            preview_with,
-            user_path,
-        };
-        dialog.refresh_list();
-
-        // Previews and button sensitivity track the two entry fields.
-        let replace = dialog.replace_entry.clone();
-        let with = dialog.with_entry.clone();
-        let preview_replace = dialog.preview_replace.clone();
-        let _preview_with = dialog.preview_with.clone();
-        let update_btn_c = update_btn.clone();
-        let clear_btn_c = clear_btn.clone();
-        let preview_c = Rc::clone(&preview);
-        replace.connect_changed(move |entry| {
-            let text = entry.text().to_string();
-            let converted = if text.is_empty() {
-                String::new()
-            } else {
-                preview_c.borrow_mut().transliterate(&text)
-            };
-            preview_replace.set_text(&converted);
-            update_btn_c.set_sensitive(!text.is_empty() && !with.text().is_empty());
-            clear_btn_c.set_sensitive(!text.is_empty() || !with.text().is_empty());
-        });
-
-        let replace = dialog.replace_entry.clone();
-        let with = dialog.with_entry.clone();
-        let preview_replace = dialog.preview_replace.clone();
-        let preview_with = dialog.preview_with.clone();
-        let update_btn_c = update_btn.clone();
-        let clear_btn_c = clear_btn.clone();
-        let preview_c = Rc::clone(&preview);
-        with.connect_changed(move |entry| {
-            let text = entry.text().to_string();
-            let replace_text = replace.text().to_string();
-            // Smiley rule: an entry that maps a string to itself is shown
-            // verbatim instead of being transliterated.
-            let converted = if text.is_empty() {
-                String::new()
-            } else if replace_text == text {
-                text.clone()
-            } else {
-                preview_c.borrow_mut().transliterate(&text)
-            };
-            if replace_text.is_empty() {
-                preview_replace.set_text("");
-            }
-            preview_with.set_text(&converted);
-            update_btn_c.set_sensitive(!text.is_empty() && !replace_text.is_empty());
-            clear_btn_c.set_sensitive(!text.is_empty() || !replace_text.is_empty());
-        });
-
-        // Selecting a row fills the editor.
-        let dialog_c = dialog.clone();
-        dialog.list_box.connect_row_selected(move |_, row| {
-            let Some(row) = row else { return };
-            let Some((replace, with)) = dialog_c.row_entry(row.index()) else {
-                return;
-            };
-            dialog_c.replace_entry.set_text(&replace);
-            dialog_c.with_entry.set_text(&with);
-        });
-
-        let dialog_c = dialog.clone();
-        clear_btn.connect_clicked(move |_| {
-            dialog_c.replace_entry.set_text("");
-            dialog_c.with_entry.set_text("");
-        });
-
-        let dialog_c = dialog.clone();
-        let overlay_c = overlay.clone();
-        update_btn.connect_clicked(move |_| {
-            let replace = dialog_c.replace_entry.text().trim().to_string();
-            let with = dialog_c.with_entry.text().trim().to_string();
-            if replace.is_empty() || with.is_empty() {
-                return;
-            }
-            dialog_c.user.borrow_mut().insert(replace, with);
-            dialog_c.save_user_entries();
-            dialog_c.refresh_list();
-            overlay_c.add_toast(Toast::builder().title("Entry saved").build());
-        });
-
-        let window_c = dialog.window.clone();
-        close_btn.connect_clicked(move |_| {
-            window_c.close();
-        });
-
-        dialog
-    }
-
+impl AutoCorrectState {
     fn bundled_entries() -> BTreeMap<String, String> {
         serde_json::from_str(BUNDLED_AUTOCORRECT).unwrap_or_default()
     }
@@ -219,41 +38,67 @@ impl AutoCorrectDialog {
             .unwrap_or_default()
     }
 
+    /// Write `autocorrect.json` atomically so `ibus-engine-shanti` (`riti`)
+    /// never reads a truncated JSON file and panics.
     fn save_user_entries(&self) {
-        if let Some(parent) = self.user_path.parent() {
+        let parent = self
+            .user_path
+            .parent()
+            .unwrap_or_else(|| std::path::Path::new("."));
+        if !parent.as_os_str().is_empty() {
             let _ = std::fs::create_dir_all(parent);
         }
-        if let Ok(json) = serde_json::to_string_pretty(&*self.user.borrow()) {
-            let _ = std::fs::write(&self.user_path, json);
+        let Ok(json) = serde_json::to_string_pretty(&*self.user.borrow()) else {
+            return;
+        };
+        let file_name = self
+            .user_path
+            .file_name()
+            .and_then(|n| n.to_str())
+            .unwrap_or("autocorrect.json");
+        let seq = TMP_COUNTER.fetch_add(1, Ordering::Relaxed);
+        let tmp = parent.join(format!(".{file_name}.tmp.{}.{seq}", std::process::id()));
+
+        let Ok(mut file) = OpenOptions::new().write(true).create_new(true).open(&tmp) else {
+            return;
+        };
+        let write_res = file
+            .write_all(json.as_bytes())
+            .and_then(|()| file.sync_all());
+        drop(file);
+        if write_res.is_err() || std::fs::rename(&tmp, &self.user_path).is_err() {
+            let _ = std::fs::remove_file(&tmp);
         }
     }
 
     /// Merged view: bundled entries with the user overrides applied.
-    fn merged_entries(&self) -> Vec<(String, String)> {
-        let user = self.user.borrow();
-        let mut entries: BTreeMap<String, String> = self.bundled.clone();
-        for (replace, with) in user.iter() {
-            entries.insert(replace.clone(), with.clone());
-        }
-        entries.into_iter().collect()
-    }
-
     fn row_entry(&self, index: i32) -> Option<(String, String)> {
-        self.merged_entries().get(index as usize).cloned()
+        let idx = usize::try_from(index).ok()?;
+        self.merged.borrow().get(idx).cloned()
     }
 
     fn refresh_list(&self) {
+        let mut entries: BTreeMap<String, String> = self.bundled.clone();
+        for (replace, with) in self.user.borrow().iter() {
+            entries.insert(replace.clone(), with.clone());
+        }
+        let merged: Vec<(String, String)> = entries.into_iter().collect();
+
         while let Some(child) = self.list_box.first_child() {
             self.list_box.remove(&child);
         }
-        for (replace, with) in self.merged_entries() {
+        for (replace, with) in &merged {
             let row = ListBoxRow::new();
             let hbox = GtkBox::new(Orientation::Horizontal, 6);
             hbox.set_hexpand(true);
-            let r_label = Label::new(Some(&replace));
+            hbox.set_margin_top(6);
+            hbox.set_margin_bottom(6);
+            hbox.set_margin_start(8);
+            hbox.set_margin_end(8);
+            let r_label = Label::new(Some(replace));
             r_label.set_hexpand(true);
             r_label.set_xalign(0.0);
-            let w_label = Label::new(Some(&with));
+            let w_label = Label::new(Some(with));
             w_label.set_hexpand(true);
             w_label.set_xalign(0.0);
             hbox.append(&r_label);
@@ -261,31 +106,184 @@ impl AutoCorrectDialog {
             row.set_child(Some(&hbox));
             self.list_box.append(&row);
         }
-    }
-
-    pub fn window(&self) -> &Window {
-        &self.window
+        *self.merged.borrow_mut() = merged;
     }
 }
 
-impl Clone for AutoCorrectDialog {
-    fn clone(&self) -> Self {
-        Self {
-            window: self.window.clone(),
-            bundled: self.bundled.clone(),
-            user: Rc::clone(&self.user),
-            list_box: self.list_box.clone(),
-            replace_entry: self.replace_entry.clone(),
-            with_entry: self.with_entry.clone(),
-            preview_replace: self.preview_replace.clone(),
-            preview_with: self.preview_with.clone(),
-            user_path: self.user_path.clone(),
+/// Build an inline AutoCorrect editor `NavigationPage` that pushes onto the
+/// settings window's `NavigationView` with a native back button.
+///
+/// Bundled entries are read-only; editing or adding writes the user override
+/// file (`~/.local/share/shanti-keyboard/autocorrect.json`), which the engine
+/// merges over the bundled dictionary. The previews run through the real
+/// engine (`shanti_core::preview`), not a second transliteration parser.
+pub fn build_autocorrect_page(overlay: &ToastOverlay) -> NavigationPage {
+    let toolbar_view = ToolbarView::new();
+    let header = HeaderBar::new();
+    toolbar_view.add_top_bar(&header);
+
+    let content = GtkBox::new(Orientation::Vertical, 12);
+    content.set_margin_top(16);
+    content.set_margin_bottom(16);
+    content.set_margin_start(18);
+    content.set_margin_end(18);
+
+    let form = GtkBox::new(Orientation::Horizontal, 8);
+    form.set_hexpand(true);
+
+    let fields = GtkBox::new(Orientation::Vertical, 6);
+    fields.set_hexpand(true);
+    let replace_entry = Entry::new();
+    replace_entry.set_placeholder_text(Some("Replace"));
+    replace_entry.set_hexpand(true);
+    let with_entry = Entry::new();
+    with_entry.set_placeholder_text(Some("With"));
+    with_entry.set_hexpand(true);
+    fields.append(&replace_entry);
+    fields.append(&with_entry);
+    form.append(&fields);
+
+    let previews = GtkBox::new(Orientation::Vertical, 6);
+    previews.set_hexpand(true);
+    let preview_replace = Label::new(None);
+    preview_replace.add_css_class("dim-label");
+    preview_replace.set_xalign(0.0);
+    let preview_with = Label::new(None);
+    preview_with.add_css_class("dim-label");
+    preview_with.set_xalign(0.0);
+    previews.append(&preview_replace);
+    previews.append(&preview_with);
+    form.append(&previews);
+
+    content.append(&form);
+
+    let actions = GtkBox::new(Orientation::Horizontal, 6);
+    actions.set_halign(gtk::Align::End);
+    let clear_btn = Button::with_label("Clear");
+    clear_btn.set_sensitive(false);
+    let update_btn = Button::with_label("Add/Update");
+    update_btn.add_css_class("suggested-action");
+    update_btn.set_sensitive(false);
+    actions.append(&clear_btn);
+    actions.append(&update_btn);
+    content.append(&actions);
+
+    let list_scroll = ScrolledWindow::new();
+    list_scroll.set_hexpand(true);
+    list_scroll.set_vexpand(true);
+    let list_box = ListBox::new();
+    list_box.add_css_class("boxed-list");
+    list_box.set_selection_mode(gtk::SelectionMode::Single);
+    list_scroll.set_child(Some(&list_box));
+    content.append(&list_scroll);
+
+    toolbar_view.set_content(Some(&content));
+
+    let state = AutoCorrectState {
+        bundled: AutoCorrectState::bundled_entries(),
+        user: Rc::new(RefCell::new(AutoCorrectState::load_user_entries())),
+        merged: Rc::new(RefCell::new(Vec::new())),
+        list_box,
+        replace_entry,
+        with_entry,
+        user_path: shanti_paths::user_data_dir().join("autocorrect.json"),
+    };
+    state.refresh_list();
+
+    let preview = Rc::new(RefCell::new(Preview::new()));
+
+    // Previews and button sensitivity track the two entry fields.
+    let replace = state.replace_entry.clone();
+    let with = state.with_entry.clone();
+    let preview_replace_c = preview_replace.clone();
+    let update_btn_c = update_btn.clone();
+    let clear_btn_c = clear_btn.clone();
+    let preview_c = Rc::clone(&preview);
+    replace.connect_changed(move |entry| {
+        let text = entry.text().to_string();
+        let converted = if text.is_empty() {
+            String::new()
+        } else {
+            preview_c.borrow_mut().transliterate(&text)
+        };
+        preview_replace_c.set_text(&converted);
+        update_btn_c.set_sensitive(!text.is_empty() && !with.text().is_empty());
+        clear_btn_c.set_sensitive(!text.is_empty() || !with.text().is_empty());
+    });
+
+    let replace = state.replace_entry.clone();
+    let with = state.with_entry.clone();
+    let preview_replace_c = preview_replace;
+    let preview_with_c = preview_with;
+    let update_btn_c = update_btn.clone();
+    let clear_btn_c = clear_btn.clone();
+    let preview_c = Rc::clone(&preview);
+    with.connect_changed(move |entry| {
+        let text = entry.text().to_string();
+        let replace_text = replace.text().to_string();
+        // Smiley rule: an entry that maps a string to itself is shown
+        // verbatim instead of being transliterated.
+        let converted = if text.is_empty() {
+            String::new()
+        } else if replace_text == text {
+            text.clone()
+        } else {
+            preview_c.borrow_mut().transliterate(&text)
+        };
+        if replace_text.is_empty() {
+            preview_replace_c.set_text("");
         }
-    }
-}
+        preview_with_c.set_text(&converted);
+        update_btn_c.set_sensitive(!text.is_empty() && !replace_text.is_empty());
+        clear_btn_c.set_sensitive(!text.is_empty() || !replace_text.is_empty());
+    });
 
-impl Default for AutoCorrectDialog {
-    fn default() -> Self {
-        Self::new()
-    }
+    // Selecting a row fills the editor (weak refs break GTK reference cycles).
+    let state_row = state.clone();
+    let replace_weak = state.replace_entry.downgrade();
+    let with_weak = state.with_entry.downgrade();
+    state.list_box.connect_row_selected(move |_, row| {
+        let Some(row) = row else { return };
+        let Some((replace, with)) = state_row.row_entry(row.index()) else {
+            return;
+        };
+        if let Some(entry) = replace_weak.upgrade() {
+            entry.set_text(&replace);
+        }
+        if let Some(entry) = with_weak.upgrade() {
+            entry.set_text(&with);
+        }
+    });
+
+    let replace_weak = state.replace_entry.downgrade();
+    let with_weak = state.with_entry.downgrade();
+    clear_btn.connect_clicked(move |_| {
+        if let Some(entry) = replace_weak.upgrade() {
+            entry.set_text("");
+        }
+        if let Some(entry) = with_weak.upgrade() {
+            entry.set_text("");
+        }
+    });
+
+    let state_c = state;
+    let overlay_weak = overlay.downgrade();
+    update_btn.connect_clicked(move |_| {
+        let replace = state_c.replace_entry.text().trim().to_string();
+        let with = state_c.with_entry.text().trim().to_string();
+        if replace.is_empty() || with.is_empty() {
+            return;
+        }
+        state_c.user.borrow_mut().insert(replace, with);
+        state_c.save_user_entries();
+        state_c.refresh_list();
+        if let Some(overlay) = overlay_weak.upgrade() {
+            overlay.add_toast(Toast::builder().title("Entry saved").build());
+        }
+    });
+
+    NavigationPage::builder()
+        .title("AutoCorrect Entries")
+        .child(&toolbar_view)
+        .build()
 }

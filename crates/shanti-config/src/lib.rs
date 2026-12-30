@@ -103,6 +103,10 @@ impl Config {
         self.entries.get(&loc)
     }
 
+    pub fn contains(&self, qt_key: &str) -> bool {
+        self.raw(qt_key).is_some()
+    }
+
     /// QVariant::toBool for the values the GUI writes: "true"/"1" → true,
     /// "false"/"0" → false, anything else → dflt.
     pub fn get_bool(&self, qt_key: &str, dflt: bool) -> bool {

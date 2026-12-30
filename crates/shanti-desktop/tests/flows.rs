@@ -134,3 +134,18 @@ fn remove_deletes_managed_files_then_reloads_systemd() {
     assert!(!has_managed_files(&paths).unwrap());
     assert!(setup_needed_files(&paths).unwrap());
 }
+
+#[test]
+fn atomic_write_does_not_follow_legacy_temp_symlink() {
+    let (_root, paths) = sandbox("atomic-symlink");
+    std::fs::create_dir_all(paths.component.parent().unwrap()).unwrap();
+    let victim = _root.join("victim.txt");
+    std::fs::write(&victim, "original").unwrap();
+    let legacy_tmp = paths.component.with_extension("shanti-tmp");
+    std::os::unix::fs::symlink(&victim, &legacy_tmp).unwrap();
+
+    let payload = format!("<!--{}-->\n<component/>", shanti_desktop::MARKER);
+    shanti_desktop::atomic_write(&paths.component, payload.as_bytes(), 0o644).unwrap();
+    assert_eq!(std::fs::read_to_string(&victim).unwrap(), "original");
+    assert_eq!(std::fs::read_to_string(&paths.component).unwrap(), payload);
+}

@@ -6,7 +6,6 @@ use gtk::prelude::*;
 use gtk::{cairo, pango, DrawingArea};
 use pangocairo::functions::show_layout;
 
-const K_BASE_UNIT: f64 = 56.0;
 const K_BEZEL_PAD: f64 = 14.0;
 const K_KEY_GAP: f64 = 3.0;
 
@@ -77,8 +76,10 @@ struct Key {
     label: Option<String>,
     ascii_top: Option<String>,
     ascii_bottom: Option<String>,
-    key_top: Option<String>,
-    key_bottom: Option<String>,
+    key_top_normal: Option<String>,
+    key_top_altgr: Option<String>,
+    key_bottom_normal: Option<String>,
+    key_bottom_altgr: Option<String>,
 }
 
 struct KeyboardState {
@@ -97,8 +98,10 @@ impl KeyboardState {
                 label: None,
                 ascii_top: Some(up.clone()),
                 ascii_bottom: None,
-                key_top: Some(format!("Key_{}", up)),
-                key_bottom: Some(format!("Key_{}", lo)),
+                key_top_normal: Some(format!("Key_{up}_Normal")),
+                key_top_altgr: Some(format!("Key_{up}_AltGr")),
+                key_bottom_normal: Some(format!("Key_{lo}_Normal")),
+                key_bottom_altgr: Some(format!("Key_{lo}_AltGr")),
             }
         };
         let sym = |bottom: &str, top: &str, key_bottom: &str, key_top: &str, width: f64| -> Key {
@@ -107,8 +110,10 @@ impl KeyboardState {
                 label: None,
                 ascii_top: Some(top.to_string()),
                 ascii_bottom: Some(bottom.to_string()),
-                key_top: Some(key_top.to_string()),
-                key_bottom: Some(key_bottom.to_string()),
+                key_top_normal: Some(format!("{key_top}_Normal")),
+                key_top_altgr: Some(format!("{key_top}_AltGr")),
+                key_bottom_normal: Some(format!("{key_bottom}_Normal")),
+                key_bottom_altgr: Some(format!("{key_bottom}_AltGr")),
             }
         };
         let mod_key = |width: f64, label: &str| -> Key {
@@ -117,8 +122,10 @@ impl KeyboardState {
                 label: Some(label.to_string()),
                 ascii_top: None,
                 ascii_bottom: None,
-                key_top: None,
-                key_bottom: None,
+                key_top_normal: None,
+                key_top_altgr: None,
+                key_bottom_normal: None,
+                key_bottom_altgr: None,
             }
         };
 
@@ -213,22 +220,11 @@ impl KeyboardState {
         }
     }
 
-    fn suffix(&self) -> &'static str {
-        match self.mode {
-            Mode::Normal => "_Normal",
-            Mode::AltGr => "_AltGr",
-        }
-    }
-
-    /// Look up `keyName` + the current layer suffix, mirroring the Qt
-    /// `KeyboardWidget::glyph()` helper.
-    fn glyph(&self, key_name: Option<&String>, map: &BTreeMap<String, String>) -> String {
+    /// Look up the precomputed layer key name without allocating per frame.
+    fn glyph<'a>(&self, key_name: Option<&String>, map: &'a BTreeMap<String, String>) -> &'a str {
         match key_name {
-            Some(name) if !name.is_empty() => map
-                .get(&format!("{}{}", name, self.suffix()))
-                .cloned()
-                .unwrap_or_default(),
-            _ => String::new(),
+            Some(name) => map.get(name).map(String::as_str).unwrap_or(""),
+            None => "",
         }
     }
 }
@@ -250,12 +246,8 @@ impl KeyboardWidget {
         // Natural size follows the Qt widget: the minimum is 60% of the base
         // unit, and the drawing scales to whatever the container gives us.
         {
-            let state = state.borrow();
-            let min_unit = K_BASE_UNIT * 0.6;
-            let width = state.total_units * min_unit + 2.0 * K_BEZEL_PAD;
-            let height = state.rows.len() as f64 * min_unit + 2.0 * K_BEZEL_PAD;
-            area.set_content_width(width.round() as i32);
-            area.set_content_height(height.round() as i32);
+            area.set_content_width(0);
+            area.set_content_height(180);
         }
 
         let draw_state = Rc::clone(&state);
@@ -343,13 +335,15 @@ fn draw_keyboard(
 
     let palette = palette();
 
+    let bezel_pad = (width * 0.02).clamp(6.0, K_BEZEL_PAD);
+
     // Bezel fills the whole widget with rounded corners.
     cr.set_source_rgb(palette.bezel.0, palette.bezel.1, palette.bezel.2);
-    rounded_rect(cr, 0.0, 0.0, width, height, 14.0);
+    rounded_rect(cr, 0.0, 0.0, width, height, bezel_pad.min(14.0));
     cr.fill().ok();
 
-    let avail_w = width - 2.0 * K_BEZEL_PAD;
-    let avail_h = height - 2.0 * K_BEZEL_PAD;
+    let avail_w = width - 2.0 * bezel_pad;
+    let avail_h = height - 2.0 * bezel_pad;
     if avail_w <= 0.0 || avail_h <= 0.0 {
         return;
     }
@@ -360,15 +354,25 @@ fn draw_keyboard(
         return;
     }
 
+    let key_gap = (unit * 0.06).clamp(1.0, K_KEY_GAP);
     let board_w = unit * state.total_units;
     let board_h = unit * row_count;
-    let origin_x = K_BEZEL_PAD + (avail_w - board_w) / 2.0;
-    let origin_y = K_BEZEL_PAD + (avail_h - board_h) / 2.0;
+    let origin_x = bezel_pad + (avail_w - board_w) / 2.0;
+    let origin_y = bezel_pad + (avail_h - board_h) / 2.0;
 
     let ascii_px = (unit * 0.24).max(7.0);
     let bangla_px = (unit * 0.34).max(9.0);
     let mod_px = (unit * 0.22).max(7.0);
     let text_pad = unit * 0.11;
+
+    // Reuse one PangoLayout and three FontDescriptions for the entire frame.
+    let pango_layout = area.create_pango_layout(None);
+    let mut ascii_font = pango::FontDescription::from_string("Sans");
+    ascii_font.set_absolute_size(ascii_px * f64::from(pango::SCALE));
+    let mut bangla_font = pango::FontDescription::from_string("Kalpurush, Sans");
+    bangla_font.set_absolute_size(bangla_px * f64::from(pango::SCALE));
+    let mut mod_font = pango::FontDescription::from_string("Sans");
+    mod_font.set_absolute_size(mod_px * f64::from(pango::SCALE));
 
     for (row_index, row) in state.rows.iter().enumerate() {
         let row_units: f64 = row.iter().map(|key| key.width).sum();
@@ -379,14 +383,24 @@ fn draw_keyboard(
         for key in row {
             let cell_w = key.width * unit;
             let cap = (
-                x + K_KEY_GAP,
-                y + K_KEY_GAP,
-                cell_w - 2.0 * K_KEY_GAP,
-                unit - 2.0 * K_KEY_GAP,
+                x + key_gap,
+                y + key_gap,
+                cell_w - 2.0 * key_gap,
+                unit - 2.0 * key_gap,
             );
             x += cell_w;
             draw_cap(
-                area, cr, key, state, keymap, cap, unit, ascii_px, bangla_px, mod_px, text_pad,
+                &pango_layout,
+                cr,
+                key,
+                state,
+                keymap,
+                cap,
+                unit,
+                &ascii_font,
+                &bangla_font,
+                &mod_font,
+                text_pad,
                 &palette,
             );
         }
@@ -395,16 +409,16 @@ fn draw_keyboard(
 
 #[allow(clippy::too_many_arguments)]
 fn draw_cap(
-    area: &DrawingArea,
+    layout: &pango::Layout,
     cr: &cairo::Context,
     key: &Key,
     state: &KeyboardState,
     keymap: &BTreeMap<String, String>,
     cap: (f64, f64, f64, f64),
     unit: f64,
-    ascii_px: f64,
-    bangla_px: f64,
-    mod_px: f64,
+    ascii_font: &pango::FontDescription,
+    bangla_font: &pango::FontDescription,
+    mod_font: &pango::FontDescription,
     text_pad: f64,
     palette: &Palette,
 ) {
@@ -437,7 +451,7 @@ fn draw_cap(
         (cap_h - 2.0 * text_pad).max(1.0),
     );
 
-    let is_modifier = key.key_bottom.is_none() && key.key_top.is_none();
+    let is_modifier = key.key_bottom_normal.is_none() && key.key_top_normal.is_none();
     if is_modifier {
         if let Some(label) = &key.label {
             let color = if highlight {
@@ -446,15 +460,14 @@ fn draw_cap(
                 palette.modifier_text
             };
             draw_text(
-                area,
+                layout,
                 cr,
                 label,
-                mod_px,
+                mod_font,
                 inner,
                 HAlign::Left,
                 VAlign::Top,
                 color,
-                None,
             );
         }
         return;
@@ -480,33 +493,35 @@ fn draw_cap(
 
     if let Some(text) = &key.ascii_top {
         draw_text(
-            area,
+            layout,
             cr,
             text,
-            ascii_px,
+            ascii_font,
             top_left,
             HAlign::Left,
             VAlign::Top,
             palette.ascii_text,
-            None,
         );
     }
     if let Some(text) = &key.ascii_bottom {
         draw_text(
-            area,
+            layout,
             cr,
             text,
-            ascii_px,
+            ascii_font,
             bottom_left,
             HAlign::Left,
             VAlign::Bottom,
             palette.ascii_text,
-            None,
         );
     }
 
-    let bangla_top = state.glyph(key.key_top.as_ref(), keymap);
-    let bangla_bottom = state.glyph(key.key_bottom.as_ref(), keymap);
+    let (top_key, bottom_key) = match state.mode {
+        Mode::Normal => (key.key_top_normal.as_ref(), key.key_bottom_normal.as_ref()),
+        Mode::AltGr => (key.key_top_altgr.as_ref(), key.key_bottom_altgr.as_ref()),
+    };
+    let bangla_top = state.glyph(top_key, keymap);
+    let bangla_bottom = state.glyph(bottom_key, keymap);
     let ascii_top = key.ascii_top.as_deref().unwrap_or("");
     let ascii_bottom = key.ascii_bottom.as_deref().unwrap_or("");
     let show_top = !bangla_top.is_empty() && bangla_top != ascii_top;
@@ -515,75 +530,219 @@ fn draw_cap(
 
     if show_top && show_bottom {
         // Two layers: shifted anchored to the top, normal to the bottom.
-        draw_text(
-            area,
+        draw_glyph(
+            layout,
             cr,
-            &bangla_top,
-            bangla_px,
+            bangla_top,
+            bangla_font,
+            mod_font,
             glyph_band,
             HAlign::Right,
             VAlign::Top,
             palette.bangla_text,
-            Some("Kalpurush"),
         );
-        draw_text(
-            area,
+        draw_glyph(
+            layout,
             cr,
-            &bangla_bottom,
-            bangla_px,
+            bangla_bottom,
+            bangla_font,
+            mod_font,
             glyph_band,
             HAlign::Right,
             VAlign::Bottom,
             palette.bangla_text,
-            Some("Kalpurush"),
         );
     } else if show_top {
-        draw_text(
-            area,
+        draw_glyph(
+            layout,
             cr,
-            &bangla_top,
-            bangla_px,
+            bangla_top,
+            bangla_font,
+            mod_font,
             right_band,
             HAlign::Right,
             VAlign::Center,
             palette.bangla_text,
-            Some("Kalpurush"),
         );
     } else if show_bottom {
-        draw_text(
-            area,
+        draw_glyph(
+            layout,
             cr,
-            &bangla_bottom,
-            bangla_px,
+            bangla_bottom,
+            bangla_font,
+            mod_font,
             glyph_band,
             HAlign::Right,
             VAlign::Bottom,
             palette.bangla_text,
-            Some("Kalpurush"),
         );
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum KeycapVisual<'a> {
+    Reph,
+    Zwnj,
+    Zwj,
+    Text(&'a str),
+}
+
+fn classify_keycap_visual(text: &str) -> KeycapVisual<'_> {
+    match text {
+        "\u{09B0}\u{09CD}" => KeycapVisual::Reph,
+        "\u{200C}" => KeycapVisual::Zwnj,
+        "\u{200D}" => KeycapVisual::Zwj,
+        other => KeycapVisual::Text(other),
+    }
+}
+
 #[allow(clippy::too_many_arguments)]
-fn draw_text(
-    area: &DrawingArea,
+fn draw_glyph(
+    layout: &pango::Layout,
     cr: &cairo::Context,
     text: &str,
-    pixel_size: f64,
+    font: &pango::FontDescription,
+    mod_font: &pango::FontDescription,
     rect: (f64, f64, f64, f64),
     h_align: HAlign,
     v_align: VAlign,
     color: (f64, f64, f64),
-    family: Option<&str>,
+) {
+    match classify_keycap_visual(text) {
+        KeycapVisual::Reph => draw_reph_glyph(cr, rect, h_align, v_align, color),
+        KeycapVisual::Zwnj => draw_zwnj_icon(cr, rect, h_align, v_align, color),
+        KeycapVisual::Zwj => draw_text(layout, cr, "ZWJ", mod_font, rect, h_align, v_align, color),
+        KeycapVisual::Text(t) => draw_text(layout, cr, t, font, rect, h_align, v_align, color),
+    }
+}
+
+/// Draw a vector Bengali Reph stroke positioned above a dotted circle so the
+/// Reph keycap is immediately recognizable instead of rendering bare `র্`.
+fn draw_reph_glyph(
+    cr: &cairo::Context,
+    rect: (f64, f64, f64, f64),
+    h_align: HAlign,
+    v_align: VAlign,
+    color: (f64, f64, f64),
+) {
+    use std::f64::consts::TAU;
+
+    let (x, y, w, h) = rect;
+    let size = w.min(h).clamp(10.0, 26.0);
+    let r = size * 0.28;
+    let cx = match h_align {
+        HAlign::Left => x + size * 0.5,
+        HAlign::Center => x + w * 0.5,
+        HAlign::Right => x + w - size * 0.48,
+    };
+    let cy = match v_align {
+        VAlign::Top => y + size * 0.62,
+        VAlign::Center => y + h * 0.58,
+        VAlign::Bottom => y + h - size * 0.36,
+    };
+
+    cr.save().ok();
+    cr.set_source_rgb(color.0, color.1, color.2);
+    // Dotted base circle.
+    let lw = (size * 0.08).max(1.0);
+    cr.set_line_width(lw);
+    cr.set_dash(&[size * 0.08, size * 0.08], 0.0);
+    cr.new_sub_path();
+    cr.arc(cx, cy, r, 0.0, TAU);
+    cr.stroke().ok();
+
+    // Solid curved Bengali Reph stroke above-right of the dotted circle.
+    cr.set_dash(&[], 0.0);
+    cr.set_line_width((size * 0.11).max(1.2));
+    cr.set_line_cap(cairo::LineCap::Round);
+    cr.move_to(cx - r * 0.15, cy - r * 1.15);
+    cr.curve_to(
+        cx + r * 0.55,
+        cy - r * 1.25,
+        cx + r * 0.85,
+        cy - r * 1.75,
+        cx + r * 0.45,
+        cy - r * 2.05,
+    );
+    cr.stroke().ok();
+    cr.restore().ok();
+}
+
+/// Draw a crisp left-right divider icon (`<-|->`) representing ZWNJ (`\u200C`).
+fn draw_zwnj_icon(
+    cr: &cairo::Context,
+    rect: (f64, f64, f64, f64),
+    h_align: HAlign,
+    v_align: VAlign,
+    color: (f64, f64, f64),
+) {
+    let (x, y, w, h) = rect;
+    let size = w.min(h).clamp(12.0, 28.0);
+    let cx = match h_align {
+        HAlign::Left => x + size * 0.5,
+        HAlign::Center => x + w * 0.5,
+        HAlign::Right => x + w - size * 0.52,
+    };
+    let cy = match v_align {
+        VAlign::Top => y + size * 0.45,
+        VAlign::Center => y + h * 0.5,
+        VAlign::Bottom => y + h - size * 0.45,
+    };
+
+    let half_w = size * 0.44;
+    let bar_h = size * 0.36;
+    let head = size * 0.14;
+    let lw = (size * 0.09).max(1.1);
+
+    cr.save().ok();
+    cr.set_source_rgb(color.0, color.1, color.2);
+    cr.set_line_width(lw);
+    cr.set_line_cap(cairo::LineCap::Round);
+    cr.set_line_join(cairo::LineJoin::Round);
+
+    // Center divider bar.
+    cr.move_to(cx, cy - bar_h);
+    cr.line_to(cx, cy + bar_h);
+    cr.stroke().ok();
+
+    // Left arrow (`<-`).
+    let gap = size * 0.1;
+    let lx = cx - half_w;
+    cr.move_to(cx - gap, cy);
+    cr.line_to(lx, cy);
+    cr.move_to(lx + head, cy - head);
+    cr.line_to(lx, cy);
+    cr.line_to(lx + head, cy + head);
+    cr.stroke().ok();
+
+    // Right arrow (`->`).
+    let rx = cx + half_w;
+    cr.move_to(cx + gap, cy);
+    cr.line_to(rx, cy);
+    cr.move_to(rx - head, cy - head);
+    cr.line_to(rx, cy);
+    cr.line_to(rx - head, cy + head);
+    cr.stroke().ok();
+    cr.restore().ok();
+}
+
+#[allow(clippy::too_many_arguments)]
+fn draw_text(
+    layout: &pango::Layout,
+    cr: &cairo::Context,
+    text: &str,
+    font: &pango::FontDescription,
+    rect: (f64, f64, f64, f64),
+    h_align: HAlign,
+    v_align: VAlign,
+    color: (f64, f64, f64),
 ) {
     if text.is_empty() {
         return;
     }
 
-    let layout = area.create_pango_layout(Some(text));
-    let mut description = pango::FontDescription::from_string(family.unwrap_or("Sans"));
-    description.set_absolute_size(pixel_size * f64::from(pango::SCALE));
-    layout.set_font_description(Some(&description));
+    layout.set_text(text);
+    layout.set_font_description(Some(font));
 
     let (text_w, text_h) = layout.pixel_size();
     let (x, y, w, h) = rect;
@@ -600,7 +759,7 @@ fn draw_text(
 
     cr.set_source_rgb(color.0, color.1, color.2);
     cr.move_to(text_x, text_y);
-    show_layout(cr, &layout);
+    show_layout(cr, layout);
 }
 
 fn is_altgr_trigger(label: Option<&str>) -> bool {
@@ -625,4 +784,21 @@ fn rounded_rect(cr: &cairo::Context, x: f64, y: f64, width: f64, height: f64, ra
     cr.arc(x + radius, y + height - radius, radius, FRAC_PI_2, PI);
     cr.arc(x + radius, y + radius, radius, PI, 1.5 * PI);
     cr.close_path();
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn classifies_special_keycap_visuals() {
+        assert_eq!(
+            classify_keycap_visual("\u{09B0}\u{09CD}"),
+            KeycapVisual::Reph
+        );
+        assert_eq!(classify_keycap_visual("\u{200C}"), KeycapVisual::Zwnj);
+        assert_eq!(classify_keycap_visual("\u{200D}"), KeycapVisual::Zwj);
+        assert_eq!(classify_keycap_visual("ক"), KeycapVisual::Text("ক"));
+        assert_eq!(classify_keycap_visual("ش"), KeycapVisual::Text("ش"));
+    }
 }

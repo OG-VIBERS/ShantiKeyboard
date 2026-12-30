@@ -853,6 +853,8 @@ name = "shanti-core"
 version = "0.1.0"
 dependencies = [
  "riti",
+ "serde",
+ "serde_json",
  "shanti-config",
  "shanti-keysyms",
  "shanti-paths",

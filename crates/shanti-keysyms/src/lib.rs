@@ -70,13 +70,25 @@ fn vc_unknown() -> u16 {
     vc_value("VC_UNKNOWN").unwrap_or(VC_UNKNOWN_FALLBACK)
 }
 
+fn resolved_keysyms() -> &'static [(u32, u16)] {
+    static RESOLVED: OnceLock<Vec<(u32, u16)>> = OnceLock::new();
+    RESOLVED.get_or_init(|| {
+        let fallback = vc_unknown();
+        KEYSYMS
+            .iter()
+            .map(|&(keysym, name)| (keysym, vc_value(name).unwrap_or(fallback)))
+            .collect()
+    })
+}
+
 /// Map a key event keysym to a riti virtual-key number.
 ///
 /// IBus keysyms follow the X keysym values. Unmapped keysyms fall
 /// back to `VC_UNKNOWN`, matching the previous per-engine behaviour.
 pub fn lookup(keysym: u32) -> u16 {
-    match KEYSYMS.binary_search_by(|entry| entry.0.cmp(&keysym)) {
-        Ok(index) => vc_value(KEYSYMS[index].1).unwrap_or_else(vc_unknown),
+    let table = resolved_keysyms();
+    match table.binary_search_by(|entry| entry.0.cmp(&keysym)) {
+        Ok(index) => table[index].1,
         Err(_) => vc_unknown(),
     }
 }

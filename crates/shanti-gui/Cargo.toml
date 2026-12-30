@@ -2,7 +2,7 @@
 name = "shanti-gui-rust"
 version = "0.1.0"
 edition = "2021"
-license = "GPL-3.0"
+license = "GPL-3.0-or-later"
 description = "Rust migration shell for the Shanti Keyboard desktop application."
 publish = false
 

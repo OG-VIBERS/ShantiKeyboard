@@ -1,0 +1,8 @@
+{
+  "uuid": "shanti-indicator@shanti.org",
+  "name": "Shanti Keyboard Indicator",
+  "description": "Top-bar indicator, layout and Unicode/ANSI switcher, and floating top-bar window rules for Shanti Keyboard.",
+  "shell-version": ["48", "49", "50", "51"],
+  "settings-schema": "org.gnome.shell.extensions.shanti-indicator",
+  "url": "https://github.com/OG-VIBERS/ShantiKeyboard"
+}

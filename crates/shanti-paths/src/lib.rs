@@ -20,6 +20,7 @@
 
 use std::io;
 use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
 
 /// XDG base-dir resolution shared by both config and data roots.
 /// `env_value` is the raw $XDG_*_HOME value (if set); an unset, empty, or
@@ -73,17 +74,22 @@ pub fn legacy_user_data_dir() -> PathBuf {
 /// "<exe_dir>/../share/shanti-keyboard" used by user-local/DESTDIR installs.
 /// Resolution mirrors linuxDataDirectory() in FileSystem.cpp.
 pub fn bundled_data_dir() -> Option<PathBuf> {
-    let exe = std::fs::read_link("/proc/self/exe").ok()?;
-    let candidate = exe
-        .parent()?
-        .parent()?
-        .join("share")
-        .join("shanti-keyboard");
-    if candidate.is_dir() {
-        Some(candidate)
-    } else {
-        None
-    }
+    static CACHED: OnceLock<Option<PathBuf>> = OnceLock::new();
+    CACHED
+        .get_or_init(|| {
+            let exe = std::fs::read_link("/proc/self/exe").ok()?;
+            let candidate = exe
+                .parent()?
+                .parent()?
+                .join("share")
+                .join("shanti-keyboard");
+            if candidate.is_dir() {
+                Some(candidate)
+            } else {
+                None
+            }
+        })
+        .clone()
 }
 
 /// Engine-visible data tree: bundled directory when present, user tree otherwise.
@@ -110,17 +116,22 @@ pub fn user_icon_file() -> PathBuf {
 }
 
 /// Copy `src` into `dst` recursively (best effort; existing files in `dst`
-/// are left untouched). Symlinks are copied as plain files.
+/// are left untouched). Symlinks and special files are skipped so broken
+/// symlinks, FIFOs, or sockets cannot hijack or abort migration.
 fn copy_dir_all(src: &Path, dst: &Path) -> std::io::Result<()> {
     std::fs::create_dir_all(dst)?;
     for entry in std::fs::read_dir(src)? {
-        let entry = entry?;
-        let ty = entry.file_type()?;
+        let Ok(entry) = entry else {
+            continue;
+        };
+        let Ok(ty) = entry.file_type() else {
+            continue;
+        };
         let target = dst.join(entry.file_name());
         if ty.is_dir() {
-            copy_dir_all(&entry.path(), &target)?;
-        } else if !target.exists() {
-            std::fs::copy(entry.path(), &target)?;
+            let _ = copy_dir_all(&entry.path(), &target);
+        } else if ty.is_file() && !target.exists() {
+            let _ = std::fs::copy(entry.path(), &target);
         }
     }
     Ok(())
@@ -153,10 +164,14 @@ pub fn migrate_data_dir(from: &Path, to: &Path) -> io::Result<bool> {
 /// tree / settings store is missing, copy the legacy ones to the new names.
 /// Legacy files are kept untouched (the uninstaller cleans both names).
 pub fn ensure_migration() {
-    // Best effort: readers handle a partially missing tree gracefully
-    // (bundled data and defaults), so a failed copy is not fatal.
-    let _ = migrate_data_dir(&legacy_user_data_dir(), &user_data_dir());
-    let _ = migrate_settings_file(&legacy_settings_file(), &settings_file());
+    let data_dir = user_data_dir();
+    if data_dir.is_absolute() {
+        let _ = migrate_data_dir(&legacy_user_data_dir(), &data_dir);
+    }
+    let settings = settings_file();
+    if settings.is_absolute() {
+        let _ = migrate_settings_file(&legacy_settings_file(), &settings);
+    }
 }
 
 /// Create the user data directories the GUI used to create via UserFolders
@@ -164,7 +179,10 @@ pub fn ensure_migration() {
 /// Runs the legacy-location migration first.
 pub fn ensure_user_dirs() {
     ensure_migration();
-    let _ = std::fs::create_dir_all(user_data_dir().join("layouts"));
+    let data_dir = user_data_dir();
+    if data_dir.is_absolute() {
+        let _ = std::fs::create_dir_all(data_dir.join("layouts"));
+    }
 }
 
 #[cfg(test)]
@@ -272,6 +290,26 @@ mod tests {
             std::fs::read_to_string(new.join("layouts/custom.json")).unwrap(),
             "EDITED"
         );
+        std::fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn migrate_data_dir_skips_symlinks() {
+        let root =
+            std::env::temp_dir().join(format!("shanti-paths-symlink-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let old = root.join("openbangla-keyboard");
+        let new = root.join("shanti-keyboard");
+        let secret = root.join("secret.txt");
+        std::fs::create_dir_all(&old).unwrap();
+        std::fs::write(&secret, "do-not-copy").unwrap();
+        std::fs::write(old.join("regular.json"), "{}").unwrap();
+        std::os::unix::fs::symlink(&secret, old.join("linked.json")).unwrap();
+
+        assert!(migrate_data_dir(&old, &new).unwrap());
+        assert!(new.join("regular.json").is_file());
+        assert!(!new.join("linked.json").exists());
         std::fs::remove_dir_all(&root).unwrap();
     }
 }

@@ -1,0 +1,108 @@
+.shanti-panel-icon {
+    icon-size: 16px;
+}
+
+.shanti-panel-glyph {
+    font-size: 14px;
+    font-weight: 700;
+    padding: 0 4px;
+}
+
+.shanti-header-item {
+    padding-top: 6px;
+    padding-bottom: 6px;
+}
+
+.shanti-menu-header {
+    spacing: 12px;
+}
+
+.shanti-header-brand {
+    spacing: 8px;
+}
+
+.shanti-header-icon {
+    icon-size: 20px;
+}
+
+.shanti-menu-title {
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.shanti-submenu-value {
+    font-size: 11px;
+    opacity: 0.72;
+    margin-right: 4px;
+}
+
+.shanti-segmented {
+    background-color: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 999px;
+    padding: 2px;
+    spacing: 2px;
+}
+
+.shanti-segmented-btn {
+    border-radius: 999px;
+    padding: 2px 9px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+    color: inherit;
+    background-color: transparent;
+}
+
+.shanti-segmented-btn:hover {
+    background-color: rgba(255, 255, 255, 0.08);
+}
+
+.shanti-segmented-btn-unicode-active {
+    background-color: #3584e4;
+    color: #ffffff;
+}
+
+.shanti-segmented-btn-unicode-active:hover {
+    background-color: #4a93ea;
+}
+
+.shanti-segmented-btn-ansi-active {
+    background-color: #d97706;
+    color: #ffffff;
+}
+
+.shanti-segmented-btn-ansi-active:hover {
+    background-color: #e68a1a;
+}
+
+.shanti-footer-item {
+    padding-top: 4px;
+    padding-bottom: 4px;
+}
+
+.shanti-footer {
+    spacing: 4px;
+}
+
+.shanti-footer-btn {
+    border-radius: 8px;
+    padding: 6px 10px;
+    background-color: rgba(255, 255, 255, 0.05);
+    color: inherit;
+}
+
+.shanti-footer-btn:hover,
+.shanti-footer-btn:focus {
+    background-color: rgba(255, 255, 255, 0.14);
+}
+
+.shanti-footer-btn-destructive:hover,
+.shanti-footer-btn-destructive:focus {
+    background-color: rgba(224, 27, 36, 0.22);
+    color: #ff7b7b;
+}
+
+.shanti-footer-icon {
+    icon-size: 16px;
+}

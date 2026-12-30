@@ -6,10 +6,24 @@
  *  Config already mirrors.
  */
 
-use std::io;
+use std::fs::OpenOptions;
+use std::io::{self, Write};
 use std::path::Path;
+use std::sync::atomic::{AtomicU64, Ordering};
 
 use crate::Config;
+
+static TMP_COUNTER: AtomicU64 = AtomicU64::new(0);
+
+/// Strip control characters (`\r`, `\n`, `\0`) that would inject extra INI
+/// keys or sections. Preserves spaces, punctuation, and all Unicode text
+/// used by Avro layout names and paths.
+fn sanitize_ini_value(value: &str) -> String {
+    value
+        .chars()
+        .filter(|&c| c != '\r' && c != '\n' && c != '\0')
+        .collect()
+}
 
 /// Typed view of the settings store shared by the GUI and the engines.
 #[derive(Clone, Debug, PartialEq)]
@@ -36,6 +50,16 @@ pub struct Settings {
     pub tray_info_count: u32,
     pub top_bar_position: (i32, i32),
     pub layout_viewer_position: (i32, i32),
+    pub top_bar_size: String,
+    pub indicator_icon_style: String,
+    pub keep_topbar_above: bool,
+    pub stick_topbar: bool,
+    pub hide_topbar_from_overview: bool,
+    pub disabled_layouts: Vec<String>,
+
+    pub shortcut_cycle_layout: String,
+    pub shortcut_toggle_encoding: String,
+    pub shortcut_toggle_topbar: String,
 }
 
 impl Default for Settings {
@@ -61,6 +85,15 @@ impl Default for Settings {
             tray_info_count: 0,
             top_bar_position: (0, 0),
             layout_viewer_position: (0, 0),
+            top_bar_size: "small".to_string(),
+            indicator_icon_style: "color".to_string(),
+            keep_topbar_above: true,
+            stick_topbar: true,
+            hide_topbar_from_overview: true,
+            disabled_layouts: vec!["Kyo (Arabic)".to_string(), "Arabic Standard".to_string()],
+            shortcut_cycle_layout: "<Super><Alt>l".to_string(),
+            shortcut_toggle_encoding: "<Super><Alt>u".to_string(),
+            shortcut_toggle_topbar: "<Super><Alt>t".to_string(),
         }
     }
 }
@@ -99,12 +132,34 @@ impl Settings {
         Self::load_from(&shanti_paths::settings_file())
     }
 
-    /// Write to an explicit path, creating its parent directory.
+    /// Write to an explicit path atomically via a unique sibling temp file,
+    /// creating its parent directory.
     pub fn save_to(&self, path: &Path) -> io::Result<()> {
         if let Some(parent) = path.parent() {
             std::fs::create_dir_all(parent)?;
         }
-        std::fs::write(path, self.to_ini())
+        let parent = path.parent().unwrap_or_else(|| Path::new("."));
+        let file_name = path
+            .file_name()
+            .and_then(|n| n.to_str())
+            .unwrap_or("Shanti.conf");
+        let seq = TMP_COUNTER.fetch_add(1, Ordering::Relaxed);
+        let tmp = parent.join(format!(".{file_name}.tmp.{}.{seq}", std::process::id()));
+
+        let mut file = OpenOptions::new().write(true).create_new(true).open(&tmp)?;
+        let write_result = file
+            .write_all(self.to_ini().as_bytes())
+            .and_then(|()| file.sync_all());
+        drop(file);
+        if let Err(err) = write_result {
+            let _ = std::fs::remove_file(&tmp);
+            return Err(err);
+        }
+        if let Err(err) = std::fs::rename(&tmp, path) {
+            let _ = std::fs::remove_file(&tmp);
+            return Err(err);
+        }
+        Ok(())
     }
 
     /// Write to the active store.
@@ -161,6 +216,30 @@ impl Settings {
             tray_info_count: config.get_uint("settings/TrayInfoCount", d.tray_info_count),
             top_bar_position: point(&config, "window/positions/TopBar"),
             layout_viewer_position: point(&config, "window/positions/LayoutViewer"),
+            top_bar_size: config.get_string("window/size/TopBar", &d.top_bar_size),
+            indicator_icon_style: config
+                .get_string("appearance/IndicatorIconStyle", &d.indicator_icon_style),
+            keep_topbar_above: config.get_bool("window/KeepTopBarAbove", d.keep_topbar_above),
+            stick_topbar: config.get_bool("window/StickTopBar", d.stick_topbar),
+            hide_topbar_from_overview: config
+                .get_bool("window/HideTopBarFromOverview", d.hide_topbar_from_overview),
+            disabled_layouts: if config.contains("layout/disabled") {
+                config
+                    .get_string("layout/disabled", "")
+                    .split('|')
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+                    .map(ToOwned::to_owned)
+                    .collect()
+            } else {
+                d.disabled_layouts
+            },
+            shortcut_cycle_layout: config
+                .get_string("shortcuts/CycleLayout", &d.shortcut_cycle_layout),
+            shortcut_toggle_encoding: config
+                .get_string("shortcuts/ToggleEncoding", &d.shortcut_toggle_encoding),
+            shortcut_toggle_topbar: config
+                .get_string("shortcuts/ToggleTopBar", &d.shortcut_toggle_topbar),
         }
     }
 
@@ -169,8 +248,19 @@ impl Settings {
     /// QPoints `@Point(x y)`. Writing all keys (including defaults) keeps
     /// the store self-describing and byte-comparable to a Qt-written file.
     pub fn to_ini(&self) -> String {
+        let disabled = self
+            .disabled_layouts
+            .iter()
+            .map(|s| sanitize_ini_value(s))
+            .filter(|s| !s.is_empty())
+            .collect::<Vec<_>>()
+            .join("|");
         format!(
-            "[layout]\n\
+            "[appearance]\n\
+             IndicatorIconStyle={}\n\
+             \n\
+             [layout]\n\
+             disabled={}\n\
              name={}\n\
              path={}\n\
              \n\
@@ -191,12 +281,23 @@ impl Settings {
              SmartQuoting={}\n\
              TrayInfoCount={}\n\
              \n\
+             [shortcuts]\n\
+             CycleLayout={}\n\
+             ToggleEncoding={}\n\
+             ToggleTopBar={}\n\
+             \n\
              [window]\n\
+             HideTopBarFromOverview={}\n\
+             KeepTopBarAbove={}\n\
+             StickTopBar={}\n\
              positions\\LayoutViewer=@Point({} {})\n\
              positions\\TopBar=@Point({} {})\n\
+             size\\TopBar={}\n\
              visibility\\TopBar={}\n",
-            self.layout_name,
-            self.layout_path,
+            sanitize_ini_value(&self.indicator_icon_style),
+            disabled,
+            sanitize_ini_value(&self.layout_name),
+            sanitize_ini_value(&self.layout_path),
             self.ansi_encoding,
             self.candidate_win_horizontal,
             self.show_cw_phonetic,
@@ -212,10 +313,17 @@ impl Settings {
             self.previous_user_data_remains,
             self.smart_quoting,
             self.tray_info_count,
+            sanitize_ini_value(&self.shortcut_cycle_layout),
+            sanitize_ini_value(&self.shortcut_toggle_encoding),
+            sanitize_ini_value(&self.shortcut_toggle_topbar),
+            self.hide_topbar_from_overview,
+            self.keep_topbar_above,
+            self.stick_topbar,
             self.layout_viewer_position.0,
             self.layout_viewer_position.1,
             self.top_bar_position.0,
             self.top_bar_position.1,
+            sanitize_ini_value(&self.top_bar_size),
             self.top_bar_visibility,
         )
     }

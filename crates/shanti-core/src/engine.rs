@@ -6,12 +6,34 @@
 //! The platform shell (libibus calls) stays in C++ and renders
 //! whatever this core decides, through the C ABI in `ffi.rs`.
 
+use std::sync::Arc;
+
 use riti::config::Config;
 use riti::context::{RitiContext, MODIFIER_ALT_GR, MODIFIER_SHIFT};
 use riti::suggestion::Suggestion;
 use shanti_keysyms::VC_UNKNOWN_VALUE;
 
+use crate::arabic::{self, ArabicFixedMap};
+use crate::dictionary::{self, DictionaryStore, LoadedDictionaries};
+use crate::kyo::KyoPhonetic;
 use crate::settings;
+
+/// Active input mode determined from the configured layout.
+enum ActiveMode {
+    Riti,
+    Kyo,
+    ArabicFixed(ArabicFixedMap),
+}
+
+fn select_mode(layout_path: &str) -> ActiveMode {
+    if arabic::is_kyo_path(layout_path) {
+        ActiveMode::Kyo
+    } else if let Some(map) = arabic::load_arabic_fixed_layout(layout_path) {
+        ActiveMode::ArabicFixed(map)
+    } else {
+        ActiveMode::Riti
+    }
+}
 
 /// X keysyms the state machine reacts to. These are stable, platform-wide
 /// constants: IBus keysyms follow X keysym values
@@ -85,9 +107,59 @@ pub struct ShantiCore {
     candidates_horizontal: bool,
     enter_closes_prev_win: bool,
     /// Settings source. `None` reads the user's store from disk (production
-    /// behaviour, refreshed on every session start); `Some` pins a parsed
+    /// behaviour, refreshed when the file stamp changes); `Some` pins a parsed
     /// store so tests are deterministic regardless of the host machine.
     settings_store: Option<shanti_config::Config>,
+    settings_loaded: bool,
+    settings_stamp: Option<SettingsStamp>,
+    /// Background-loaded offline EN/AR dictionaries and static bigrams.
+    dictionaries: DictionaryStore,
+    /// Active engine mode (Riti for Bangla, Kyo/ArabicFixed for Arabic).
+    mode: ActiveMode,
+    /// Kyo phonetic transliterator (stateless rule engine).
+    kyo: KyoPhonetic,
+    /// Raw Latin buffer used in Kyo mode.
+    arabic_raw: String,
+    /// Composing Arabic text (Kyo or ArabicFixed with preview enabled).
+    arabic_preedit: String,
+    /// Candidate list for the active Arabic session.
+    arabic_candidates: Vec<String>,
+    /// Last committed Arabic word for static bigram next-word prediction.
+    arabic_last_word: String,
+    /// Whether the active Arabic suggestion is lonely (no lookup table).
+    arabic_lonely: bool,
+    /// Mirrored preview-window and numpad toggles for Arabic modes.
+    show_cw_phonetic: bool,
+    show_prev_win_fixed: bool,
+    fixed_numpad: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct SettingsStamp {
+    modified: Option<std::time::SystemTime>,
+    len: u64,
+    #[cfg(unix)]
+    ino: u64,
+}
+
+fn read_settings_stamp() -> Option<SettingsStamp> {
+    let meta = std::fs::metadata(shanti_paths::settings_file()).ok()?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        Some(SettingsStamp {
+            modified: meta.modified().ok(),
+            len: meta.len(),
+            ino: meta.ino(),
+        })
+    }
+    #[cfg(not(unix))]
+    {
+        Some(SettingsStamp {
+            modified: meta.modified().ok(),
+            len: meta.len(),
+        })
+    }
 }
 
 impl Default for ShantiCore {
@@ -111,11 +183,17 @@ impl ShantiCore {
         shanti_paths::ensure_user_dirs();
 
         let mut config = Config::default();
-        let viewport = match &store {
-            Some(known) => settings::map_store(&mut config, known),
-            None => settings::apply(&mut config),
+        let (viewport, settings_stamp) = match &store {
+            Some(known) => (settings::map_store(&mut config, known), None),
+            None => (settings::apply(&mut config), read_settings_stamp()),
         };
+        let mode = select_mode(&viewport.layout_path);
         let ctx = RitiContext::new_with_config(&config);
+        let dictionaries = if store.is_none() {
+            DictionaryStore::spawn_load_from_dir(shanti_paths::engine_data_dir().join("data"))
+        } else {
+            DictionaryStore::empty()
+        };
         ShantiCore {
             config,
             ctx,
@@ -126,20 +204,77 @@ impl ShantiCore {
             candidates_horizontal: viewport.candidates_horizontal,
             enter_closes_prev_win: viewport.enter_key_closes_prev_win,
             settings_store: store,
+            settings_loaded: true,
+            settings_stamp,
+            dictionaries,
+            mode,
+            kyo: KyoPhonetic::new(),
+            arabic_raw: String::new(),
+            arabic_preedit: String::new(),
+            arabic_candidates: Vec::new(),
+            arabic_last_word: String::new(),
+            arabic_lonely: true,
+            show_cw_phonetic: viewport.show_cw_phonetic,
+            show_prev_win_fixed: viewport.show_prev_win_fixed,
+            fixed_numpad: viewport.fixed_numpad,
         }
     }
 
+    /// Replace the in-memory offline EN/AR dictionaries and bigrams.
+    pub fn set_dictionaries(&mut self, loaded: LoadedDictionaries) {
+        self.dictionaries.replace(loaded);
+    }
+
+    /// Non-blocking snapshot of the currently loaded EN/AR dictionaries.
+    pub fn dictionaries(&self) -> Arc<LoadedDictionaries> {
+        self.dictionaries.snapshot()
+    }
+
     /// Reload the settings store and push it into the riti session (also
-    /// refreshes the icon/layout decisions). Called on engine enable and
-    /// before the first key of every input session, as the old engine did.
+    /// refreshes the icon/layout decisions). Skips disk reads when the file's
+    /// metadata stamp has not changed since the last load.
     pub fn apply_settings(&mut self) {
+        self.apply_settings_inner(false);
+    }
+
+    /// Unconditionally reload settings from the store.
+    pub fn force_apply_settings(&mut self) {
+        self.apply_settings_inner(true);
+    }
+
+    fn apply_settings_inner(&mut self, force: bool) {
         let viewport = match &self.settings_store {
             Some(known) => settings::map_store(&mut self.config, known),
-            None => settings::apply(&mut self.config),
+            None => {
+                let stamp = read_settings_stamp();
+                if !force && self.settings_loaded && stamp == self.settings_stamp {
+                    return;
+                }
+                self.settings_stamp = stamp;
+                self.settings_loaded = true;
+                settings::apply(&mut self.config)
+            }
         };
+        let next_mode = select_mode(&viewport.layout_path);
+        let mode_changed = !matches!(
+            (&self.mode, &next_mode),
+            (ActiveMode::Riti, ActiveMode::Riti) | (ActiveMode::Kyo, ActiveMode::Kyo)
+        ) || matches!(
+            (&self.mode, &next_mode),
+            (ActiveMode::ArabicFixed(a), ActiveMode::ArabicFixed(b)) if a != b
+        );
         self.candidates_horizontal = viewport.candidates_horizontal;
         self.enter_closes_prev_win = viewport.enter_key_closes_prev_win;
-        self.ctx.update_engine(&self.config);
+        self.show_cw_phonetic = viewport.show_cw_phonetic;
+        self.show_prev_win_fixed = viewport.show_prev_win_fixed;
+        self.fixed_numpad = viewport.fixed_numpad;
+        if mode_changed {
+            self.clear_arabic_session(true);
+            self.mode = next_mode;
+        }
+        if matches!(self.mode, ActiveMode::Riti) {
+            self.ctx.update_engine(&self.config);
+        }
     }
 
     /// Configure the candidate window orientation (IBus lookup-table
@@ -170,6 +305,7 @@ impl ShantiCore {
         if self.ctx.ongoing_input_session() {
             self.ctx.finish_input_session();
         }
+        self.clear_arabic_session(false);
     }
 
     /// Full state reset (the old `ShantiState::reset()` /
@@ -179,6 +315,7 @@ impl ShantiCore {
     /// only readable between commits.
     pub fn reset_state(&mut self) {
         self.finish_session();
+        self.clear_arabic_session(true);
         self.suggestion = None;
         self.altgr = false;
         self.selection = 0;
@@ -188,14 +325,33 @@ impl ShantiCore {
     /// Whether an input session is ongoing (shell uses this e.g. for
     /// focus-out / reset decisions).
     pub fn ongoing_input_session(&self) -> bool {
-        self.ctx.ongoing_input_session()
+        match self.mode {
+            ActiveMode::Riti => self.ctx.ongoing_input_session(),
+            ActiveMode::Kyo => !self.arabic_raw.is_empty() || !self.arabic_preedit.is_empty(),
+            ActiveMode::ArabicFixed(_) => !self.arabic_preedit.is_empty(),
+        }
     }
 
     /// A mouse click on candidate `index` (IBus `candidate-clicked`)
     /// candidate selection). Commits the *pre-edit text* at `index` — with
     /// ANSI encoding enabled this is the encoded (Bijoy) text, matching the
-    /// original engine's commit semantics.
+    /// original engine's commit semantics. Out-of-bounds indices are ignored
+    /// instead of panicking inside riti.
     pub fn candidate_clicked(&mut self, index: usize) -> KeyAction {
+        if index >= self.candidate_count() {
+            return KeyAction::Swallow;
+        }
+        if !matches!(self.mode, ActiveMode::Riti) {
+            let text = self
+                .arabic_candidates
+                .get(index)
+                .cloned()
+                .unwrap_or_default();
+            self.record_arabic_last_word(&text);
+            self.last_committed = text;
+            self.clear_arabic_session(false);
+            return KeyAction::HideWindow;
+        }
         self.last_committed = self
             .suggestion
             .as_ref()
@@ -228,6 +384,14 @@ impl ShantiCore {
     /// Preedit text for the shell to render (`get_pre_edit_text(selection)`
     /// semantics). Empty unless a session suggestion exists.
     pub fn preedit_text(&self) -> String {
+        if !matches!(self.mode, ActiveMode::Riti) {
+            if !self.arabic_lonely {
+                if let Some(selected) = self.arabic_candidates.get(self.selection()) {
+                    return selected.clone();
+                }
+            }
+            return self.arabic_preedit.clone();
+        }
         self.suggestion
             .as_ref()
             .map(|s| s.get_pre_edit_text(self.selection()))
@@ -237,6 +401,18 @@ impl ShantiCore {
     /// Auxiliary text; [`None`] for lonely suggestions (the shell then
     /// leaves the auxiliary window untouched, like the old engine).
     pub fn auxiliary_text(&self) -> Option<String> {
+        if !matches!(self.mode, ActiveMode::Riti) {
+            if self.arabic_lonely {
+                return None;
+            }
+            return match self.mode {
+                ActiveMode::Kyo if !self.arabic_raw.is_empty() => Some(self.arabic_raw.clone()),
+                ActiveMode::ArabicFixed(_) if !self.arabic_preedit.is_empty() => {
+                    Some(self.arabic_preedit.clone())
+                }
+                _ => None,
+            };
+        }
         self.suggestion
             .as_ref()
             .filter(|s| !s.is_lonely())
@@ -245,6 +421,13 @@ impl ShantiCore {
 
     /// Number of renderable candidates (0 for lonely suggestions).
     pub fn candidate_count(&self) -> usize {
+        if !matches!(self.mode, ActiveMode::Riti) {
+            return if self.arabic_lonely {
+                0
+            } else {
+                self.arabic_candidates.len()
+            };
+        }
         match &self.suggestion {
             Some(Suggestion::Full { suggestions, .. }) if !suggestions.is_empty() => {
                 suggestions.len()
@@ -255,6 +438,13 @@ impl ShantiCore {
 
     /// The rendered candidate at `index`, if available.
     pub fn candidate(&self, index: usize) -> Option<String> {
+        if !matches!(self.mode, ActiveMode::Riti) {
+            return if self.arabic_lonely {
+                None
+            } else {
+                self.arabic_candidates.get(index).cloned()
+            };
+        }
         match &self.suggestion {
             Some(Suggestion::Full { suggestions, .. }) if !suggestions.is_empty() => {
                 suggestions.get(index).cloned()
@@ -287,8 +477,11 @@ impl ShantiCore {
     }
 
     fn engine_process_key(&mut self, keyval: u32, state: u32) -> KeyAction {
-        if !self.ctx.ongoing_input_session() {
+        if !self.ongoing_input_session() {
             self.apply_settings();
+        }
+        if !matches!(self.mode, ActiveMode::Riti) {
+            return self.process_arabic_key(keyval, state);
         }
 
         // At first, handle the special keys.
@@ -482,6 +675,216 @@ impl ShantiCore {
             .previously_selected_index()
             .min(self.candidate_count().max(1) - 1);
     }
+
+    fn clear_arabic_session(&mut self, clear_context: bool) {
+        self.arabic_raw.clear();
+        self.arabic_preedit.clear();
+        self.arabic_candidates.clear();
+        self.arabic_lonely = true;
+        self.selection = 0;
+        if clear_context {
+            self.arabic_last_word.clear();
+        }
+    }
+
+    fn record_arabic_last_word(&mut self, text: &str) {
+        if let Some(last) = text.split_whitespace().last() {
+            self.arabic_last_word = last.to_string();
+        }
+    }
+
+    fn commit_arabic_internal(&mut self) {
+        let text = self.preedit_text();
+        self.record_arabic_last_word(&text);
+        self.last_committed = text;
+        self.clear_arabic_session(false);
+    }
+
+    fn refresh_arabic_candidates(&mut self, show_window: bool) {
+        self.selection = 0;
+        if !show_window || self.arabic_preedit.is_empty() {
+            self.arabic_candidates.clear();
+            self.arabic_lonely = true;
+            return;
+        }
+        let dict = self.dictionaries.snapshot();
+        let mut cands = Vec::with_capacity(9);
+        cands.push(self.arabic_preedit.clone());
+        for cand in dictionary::suggest_context(
+            &dict.arabic_words,
+            &dict.arabic_bigrams,
+            &self.arabic_last_word,
+            &self.arabic_preedit,
+            8,
+        ) {
+            if !cands.contains(&cand) {
+                cands.push(cand);
+                if cands.len() >= 9 {
+                    break;
+                }
+            }
+        }
+        self.arabic_candidates = cands;
+        self.arabic_lonely = false;
+    }
+
+    fn process_arabic_key(&mut self, keyval: u32, state: u32) -> KeyAction {
+        match keyval {
+            keysym::BACK_SPACE => {
+                if !self.ongoing_input_session() {
+                    return KeyAction::PassThrough;
+                }
+                let ctrl_mod = state & masks::CONTROL != 0;
+                if ctrl_mod {
+                    self.clear_arabic_session(false);
+                    return KeyAction::HideWindow;
+                }
+                match self.mode {
+                    ActiveMode::Kyo => {
+                        self.arabic_raw.pop();
+                        if self.arabic_raw.is_empty() {
+                            self.clear_arabic_session(false);
+                            return KeyAction::HideWindow;
+                        }
+                        self.arabic_preedit = self.kyo.convert(&self.arabic_raw);
+                        self.refresh_arabic_candidates(self.show_cw_phonetic);
+                        return KeyAction::UpdateCandidates;
+                    }
+                    ActiveMode::ArabicFixed(_) => {
+                        self.arabic_preedit.pop();
+                        if self.arabic_preedit.is_empty() {
+                            self.clear_arabic_session(false);
+                            return KeyAction::HideWindow;
+                        }
+                        self.refresh_arabic_candidates(self.show_prev_win_fixed);
+                        return KeyAction::UpdateCandidates;
+                    }
+                    ActiveMode::Riti => unreachable!(),
+                }
+            }
+            keysym::RETURN => {
+                if self.ongoing_input_session() {
+                    self.commit_arabic_internal();
+                    return KeyAction::Commit {
+                        pass_after: !self.enter_closes_prev_win,
+                    };
+                }
+                return KeyAction::PassThrough;
+            }
+            keysym::SPACE | keysym::KP_ENTER => {
+                if self.ongoing_input_session() {
+                    self.commit_arabic_internal();
+                    return KeyAction::Commit { pass_after: true };
+                }
+                return KeyAction::PassThrough;
+            }
+            keysym::RIGHT | keysym::LEFT => {
+                if self.ongoing_input_session() {
+                    if self.candidates_horizontal && !self.arabic_lonely {
+                        self.move_selection(if keyval == keysym::RIGHT { 1 } else { -1 });
+                        return KeyAction::UpdatePreedit;
+                    }
+                    self.commit_arabic_internal();
+                    return KeyAction::Commit { pass_after: true };
+                }
+                return KeyAction::PassThrough;
+            }
+            keysym::UP | keysym::DOWN => {
+                if self.ongoing_input_session() {
+                    if !self.candidates_horizontal && !self.arabic_lonely {
+                        self.move_selection(if keyval == keysym::UP { -1 } else { 1 });
+                        return KeyAction::UpdatePreedit;
+                    }
+                    self.commit_arabic_internal();
+                    return KeyAction::Commit { pass_after: true };
+                }
+                return KeyAction::PassThrough;
+            }
+            keysym::TAB => {
+                if self.ongoing_input_session() {
+                    if !self.arabic_lonely {
+                        self.move_selection(1);
+                        return KeyAction::UpdatePreedit;
+                    }
+                    self.commit_arabic_internal();
+                    return KeyAction::Commit { pass_after: true };
+                }
+                return KeyAction::PassThrough;
+            }
+            keysym::ALT_R | keysym::ISO_LEVEL3_SHIFT => {
+                self.altgr = true;
+                return if self.ongoing_input_session() {
+                    KeyAction::Swallow
+                } else {
+                    KeyAction::PassThrough
+                };
+            }
+            keysym::SHIFT_L
+            | keysym::SHIFT_R
+            | keysym::CONTROL_L
+            | keysym::CONTROL_R
+            | keysym::ALT_L
+            | keysym::META_L
+            | keysym::META_R => {
+                return if self.ongoing_input_session() {
+                    KeyAction::Swallow
+                } else {
+                    KeyAction::PassThrough
+                };
+            }
+            _ => {}
+        }
+
+        let shift = state & masks::SHIFT != 0;
+        let ctrl_key = state & masks::CONTROL != 0;
+        let alt_key = state & masks::MOD1 != 0;
+        let use_altgr = (ctrl_key && alt_key) || self.altgr;
+
+        if (ctrl_key && !alt_key) || (!ctrl_key && alt_key && !self.altgr) {
+            if self.ongoing_input_session() {
+                self.commit_arabic_internal();
+                return KeyAction::Commit { pass_after: true };
+            }
+            return KeyAction::PassThrough;
+        }
+
+        match &self.mode {
+            ActiveMode::Kyo => {
+                if (0x21..=0x7e).contains(&keyval) && !use_altgr {
+                    let ch = char::from(keyval as u8);
+                    self.arabic_raw.push(ch);
+                    self.arabic_preedit = self.kyo.convert(&self.arabic_raw);
+                    self.refresh_arabic_candidates(self.show_cw_phonetic);
+                    KeyAction::UpdateCandidates
+                } else if self.ongoing_input_session() {
+                    self.commit_arabic_internal();
+                    KeyAction::Commit { pass_after: true }
+                } else {
+                    KeyAction::PassThrough
+                }
+            }
+            ActiveMode::ArabicFixed(map) => {
+                if let Some(mapped) = map.lookup(keyval, shift, use_altgr, self.fixed_numpad) {
+                    let mapped = mapped.to_string();
+                    if self.show_prev_win_fixed {
+                        self.arabic_preedit.push_str(&mapped);
+                        self.refresh_arabic_candidates(true);
+                        KeyAction::UpdateCandidates
+                    } else {
+                        self.record_arabic_last_word(&mapped);
+                        self.last_committed = mapped;
+                        KeyAction::Commit { pass_after: false }
+                    }
+                } else if self.ongoing_input_session() {
+                    self.commit_arabic_internal();
+                    KeyAction::Commit { pass_after: true }
+                } else {
+                    KeyAction::PassThrough
+                }
+            }
+            ActiveMode::Riti => unreachable!(),
+        }
+    }
 }
 
 #[cfg(test)]
@@ -655,6 +1058,16 @@ mod tests {
     }
 
     #[test]
+    fn candidate_click_out_of_bounds_does_not_panic() {
+        let mut c = core();
+        c.key_event(104, 0);
+        c.key_event(101, 0);
+        assert_eq!(c.candidate_clicked(999), KeyAction::Swallow);
+        assert_eq!(c.candidate_clicked(usize::MAX), KeyAction::Swallow);
+        assert!(c.ctx.ongoing_input_session());
+    }
+
+    #[test]
     fn focus_out_finishes_session() {
         let mut c = core();
         c.key_event(104, 0);
@@ -694,5 +1107,106 @@ mod tests {
         assert!(c.candidates_horizontal());
         // Internally applied defaults must produce a phonetic session.
         assert!(c.ctx.ongoing_input_session() || true);
+    }
+
+    #[test]
+    fn kyo_mode_transliterates_uses_arabic_bigrams_and_handles_preview_off() {
+        let store = shanti_config::Config::parse("[layout]\npath=kyo\n");
+        let mut c = ShantiCore::with_settings_store(Some(store));
+        c.set_dictionaries(LoadedDictionaries {
+            arabic_words: vec!["سلام".into(), "سلامة".into(), "سماء".into()],
+            arabic_bigrams: dictionary::parse_bigrams("السلام\tعليكم\n"),
+            ..Default::default()
+        });
+
+        for b in b"salam" {
+            assert_eq!(c.key_event(*b as u32, 0), KeyAction::UpdateCandidates);
+        }
+        assert_eq!(c.preedit_text(), "سلام");
+        assert_eq!(c.auxiliary_text().as_deref(), Some("salam"));
+        assert!(c.candidate_count() >= 2);
+        assert_eq!(c.candidate(1).as_deref(), Some("سلامة"));
+
+        // Backspace trims raw Latin buffer.
+        assert_eq!(
+            c.key_event(keysym::BACK_SPACE, 0),
+            KeyAction::UpdateCandidates
+        );
+        assert_eq!(c.auxiliary_text().as_deref(), Some("sala"));
+
+        // Space commits and resets.
+        assert_eq!(
+            c.key_event(keysym::SPACE, 0),
+            KeyAction::Commit { pass_after: true }
+        );
+        assert!(!c.ongoing_input_session());
+
+        // Bigram ranking after committing السلام.
+        for b in b"assalamu" {
+            c.key_event(*b as u32, 0);
+        }
+        assert_eq!(c.preedit_text(), "السلام");
+        c.key_event(keysym::SPACE, 0);
+        // Typing prefix "عل" ranks عليكم first via bigram table.
+        for b in b"3l" {
+            c.key_event(*b as u32, 0);
+        }
+        assert_eq!(c.preedit_text(), "عل");
+        assert!(c.candidate(1).as_deref() == Some("عليكم"));
+
+        // With CandidateWin\Phonetic=false, lonely mode produces preedit only.
+        let store_off = shanti_config::Config::parse(
+            "[layout]\npath=kyo\n[settings]\nCandidateWin\\Phonetic=false\n",
+        );
+        let mut c_off = ShantiCore::with_settings_store(Some(store_off));
+        for b in b"sh" {
+            assert_eq!(c_off.key_event(*b as u32, 0), KeyAction::UpdateCandidates);
+        }
+        assert_eq!(c_off.preedit_text(), "ش");
+        assert!(c_off.auxiliary_text().is_none());
+        assert_eq!(c_off.candidate_count(), 0);
+    }
+
+    #[test]
+    fn arabic_fixed_mode_supports_altgr_and_preview_toggle() {
+        let ar_path = format!(
+            "{}/../../data/Arabic_Standard.json",
+            env!("CARGO_MANIFEST_DIR")
+        );
+        let ini_on = format!("[layout]\npath={ar_path}\n");
+        let mut c = ShantiCore::with_settings_store(Some(shanti_config::Config::parse(&ini_on)));
+        c.set_dictionaries(LoadedDictionaries {
+            arabic_words: vec!["شمس".into(), "شكرا".into()],
+            ..Default::default()
+        });
+
+        // Normal key 'a' -> ش
+        assert_eq!(c.key_event(b'a' as u32, 0), KeyAction::UpdateCandidates);
+        assert_eq!(c.preedit_text(), "ش");
+        assert!(c.candidate_count() >= 2);
+        // Commit with Space
+        assert_eq!(
+            c.key_event(keysym::SPACE, 0),
+            KeyAction::Commit { pass_after: true }
+        );
+        assert_eq!(c.last_committed(), "ش");
+
+        // AltGr + '1' -> Western '1'
+        c.key_event(keysym::ALT_R, 0);
+        assert_eq!(c.key_event(b'1' as u32, 0), KeyAction::UpdateCandidates);
+        assert_eq!(c.preedit_text(), "1");
+        c.key_event(keysym::ALT_R, RELEASE);
+        c.key_event(keysym::SPACE, 0);
+
+        // Preview off commits immediately.
+        let ini_off =
+            format!("[layout]\npath={ar_path}\n[settings]\nFixedLayout\\ShowPrevWin=false\n");
+        let mut c_off =
+            ShantiCore::with_settings_store(Some(shanti_config::Config::parse(&ini_off)));
+        assert_eq!(
+            c_off.key_event(b'a' as u32, 0),
+            KeyAction::Commit { pass_after: false }
+        );
+        assert_eq!(c_off.last_committed(), "ش");
     }
 }

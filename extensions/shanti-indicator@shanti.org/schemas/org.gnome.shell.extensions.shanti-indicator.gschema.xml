@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="org.gnome.shell.extensions.shanti-indicator"
+          path="/org/gnome/shell/extensions/shanti-indicator/">
+    <key name="icon-style" type="s">
+      <choices>
+        <choice value="color"/>
+        <choice value="symbolic"/>
+        <choice value="glyph"/>
+      </choices>
+      <default>'color'</default>
+      <summary>Top-bar indicator icon style</summary>
+      <description>Icon appearance in the GNOME Shell top bar: color, symbolic, or glyph.</description>
+    </key>
+    <key name="keep-topbar-above" type="b">
+      <default>true</default>
+      <summary>Keep floating top bar above other windows</summary>
+      <description>Keep the Shanti Keyboard floating top bar window above other windows.</description>
+    </key>
+    <key name="stick-topbar" type="b">
+      <default>true</default>
+      <summary>Show floating top bar on all workspaces</summary>
+      <description>Pin the Shanti Keyboard floating top bar window across all workspaces.</description>
+    </key>
+    <key name="hide-topbar-from-overview" type="b">
+      <default>true</default>
+      <summary>Hide floating top bar from Overview</summary>
+      <description>Exclude the Shanti Keyboard floating top bar window from GNOME Shell Overview previews.</description>
+    </key>
+    <key name="shortcut-cycle-layout" type="as">
+      <default>['&lt;Super&gt;&lt;Alt&gt;l']</default>
+      <summary>Cycle keyboard layout</summary>
+      <description>Global shortcut to cycle to the next available Shanti keyboard layout.</description>
+    </key>
+    <key name="shortcut-toggle-encoding" type="as">
+      <default>['&lt;Super&gt;&lt;Alt&gt;u']</default>
+      <summary>Toggle Unicode / ANSI encoding</summary>
+      <description>Global shortcut to toggle between Unicode and ANSI output encoding.</description>
+    </key>
+    <key name="shortcut-toggle-topbar" type="as">
+      <default>['&lt;Super&gt;&lt;Alt&gt;t']</default>
+      <summary>Toggle floating top bar</summary>
+      <description>Global shortcut to show or hide the Shanti Keyboard floating top bar.</description>
+    </key>
+  </schema>
+</schemalist>

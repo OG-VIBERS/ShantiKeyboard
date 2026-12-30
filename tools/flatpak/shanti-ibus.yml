@@ -78,9 +78,9 @@ modules:
       - install -Dm755 /run/build/shanti-keyboard/cargo-target/release/shanti-gui-rust /app/bin/shanti-gui
       # Install runtime data files.
       - install -d /app/share/shanti-keyboard/layouts /app/share/shanti-keyboard/data
-      - install -m644 data/avrophonetic.json data/Avro_Easy.json data/Borno.json data/Munir_Optima.json data/National_Jatiya.json data/Probhat.json data/UniBijoy.json data/khipro.json /app/share/shanti-keyboard/layouts/
+      - install -m644 data/avrophonetic.json data/Avro_Easy.json data/Borno.json data/Munir_Optima.json data/National_Jatiya.json data/Probhat.json data/UniBijoy.json data/khipro.json data/kyo.json data/Arabic_Standard.json /app/share/shanti-keyboard/layouts/
       - install -m644 src/engine/riti/data/autocorrect.json /app/share/shanti-keyboard/data/autocorrect.json
-      - install -m644 data/dictionary.json data/suffix.json data/regex.json /app/share/shanti-keyboard/data/
+      - install -m644 data/dictionary.json data/suffix.json data/regex.json data/english_dictionary.txt data/arabic_dictionary.txt data/english_bigrams.txt data/arabic_bigrams.txt /app/share/shanti-keyboard/data/
       # Bundled Bangla font for the fixed-layout keyboard viewer.
       - install -Dm644 data/kalpurush.ttf /app/share/fonts/kalpurush.ttf
     post-install:

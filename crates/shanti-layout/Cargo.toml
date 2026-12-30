@@ -2,7 +2,7 @@
 name = "shanti-layout"
 version = "0.1.0"
 edition = "2021"
-license = "GPL-3.0"
+license = "GPL-3.0-or-later"
 description = "Shanti Keyboard layout-file model (description, fixed-layout key map) and the Qt-compatible base91+zstd layout-image decoder used by the GTK layout viewer."
 publish = false
 

@@ -139,7 +139,7 @@ impl LayoutViewer {
                 self.normal_button.add_css_class("suggested-action");
                 self.altgr_button.remove_css_class("suggested-action");
             }
-            LayoutKind::Phonetic | LayoutKind::Khipro => {
+            LayoutKind::Phonetic | LayoutKind::Khipro | LayoutKind::Kyo => {
                 self.stack.set_visible_child_name("image");
                 self.normal_button.set_sensitive(false);
                 self.altgr_button.set_sensitive(false);
@@ -149,9 +149,77 @@ impl LayoutViewer {
                 self.normal_button.set_visible(false);
                 self.altgr_button.set_visible(false);
                 self.header_box.set_visible(true);
-                self.render_image(layout.desc().image.clone());
+                if layout.desc().kind == LayoutKind::Kyo && layout.desc().image.is_empty() {
+                    self.render_kyo_reference(layout_text);
+                } else {
+                    self.render_image(layout.desc().image.clone());
+                }
             }
         }
+    }
+
+    fn render_kyo_reference(&self, layout_text: &str) {
+        if let Some(child) = self.image_box.first_child() {
+            self.image_box.remove(&child);
+        }
+
+        let scrolled = gtk::ScrolledWindow::new();
+        scrolled.set_hexpand(true);
+        scrolled.set_vexpand(true);
+
+        let container = GtkBox::new(Orientation::Vertical, 8);
+        container.set_margin_top(12);
+        container.set_margin_bottom(12);
+        container.set_margin_start(16);
+        container.set_margin_end(16);
+
+        let title = Label::new(Some("Kyo (Arabic) Phonetic Rules"));
+        title.add_css_class("title-4");
+        title.set_xalign(0.0);
+        container.append(&title);
+
+        let subtitle = Label::new(Some(
+            "Type Latin letters, digraphs, uppercase emphatics, or Arabizi digits.",
+        ));
+        subtitle.add_css_class("dim-label");
+        subtitle.set_xalign(0.0);
+        subtitle.set_wrap(true);
+        container.append(&subtitle);
+
+        let grid = gtk::Grid::new();
+        grid.set_column_spacing(16);
+        grid.set_row_spacing(4);
+        grid.set_margin_top(6);
+
+        let patterns: Vec<(String, String)> =
+            serde_json::from_str::<serde_json::Value>(layout_text)
+                .ok()
+                .and_then(|v| v.get("layout")?.get("patterns")?.as_array().cloned())
+                .map(|arr| {
+                    arr.into_iter()
+                        .filter_map(|item| {
+                            let find = item.get("find")?.as_str()?.to_string();
+                            let rep = item.get("replace")?.as_str()?.to_string();
+                            Some((find, rep))
+                        })
+                        .collect()
+                })
+                .unwrap_or_default();
+
+        let cols = 4;
+        for (idx, (find, rep)) in patterns.iter().enumerate() {
+            let col = (idx % cols) as i32;
+            let row = (idx / cols) as i32;
+            let text = format!("{find}  ->  {rep}");
+            let lbl = Label::new(Some(&text));
+            lbl.set_xalign(0.0);
+            lbl.set_selectable(false);
+            grid.attach(&lbl, col, row, 1, 1);
+        }
+
+        container.append(&grid);
+        scrolled.set_child(Some(&container));
+        self.image_box.append(&scrolled);
     }
 
     fn render_image(&self, image_b64: String) {
@@ -185,6 +253,7 @@ impl LayoutViewer {
         };
 
         let picture = Picture::for_pixbuf(&pixbuf);
+        picture.set_can_shrink(true);
         picture.set_hexpand(true);
         picture.set_vexpand(true);
         self.image_box.append(&picture);

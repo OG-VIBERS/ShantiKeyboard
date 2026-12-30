@@ -12,6 +12,10 @@ use shanti_config::Config as Store;
 pub struct Viewport {
     pub candidates_horizontal: bool,
     pub enter_key_closes_prev_win: bool,
+    pub layout_path: String,
+    pub show_cw_phonetic: bool,
+    pub show_prev_win_fixed: bool,
+    pub fixed_numpad: bool,
 }
 
 /// Read the settings store from disk and map it into `config`.
@@ -25,7 +29,12 @@ pub fn apply(config: &mut RitiConfig) -> Viewport {
 /// filesystem access.
 pub fn map_store(config: &mut RitiConfig, store: &Store) -> Viewport {
     let layout_path = resolve_layout_path(&store.get_string("layout/path", "avro_phonetic"));
-    if !config.set_layout_file_path(&layout_path) {
+    if crate::arabic::is_kyo_path(&layout_path) {
+        // Kyo is handled directly by `shanti-core` (not `riti`). Keep `riti`
+        // pointed at its built-in phonetic default so `RitiContext` never
+        // panics on an unset layout path.
+        let _ = config.set_layout_file_path("avro_phonetic");
+    } else if !config.set_layout_file_path(&layout_path) {
         setting_error("layout file", &layout_path);
         // The configured layout file may be gone after a release change or a
         // Flatpak migration (the GUI stores absolute paths, so a path saved
@@ -41,9 +50,13 @@ pub fn map_store(config: &mut RitiConfig, store: &Store) -> Viewport {
         }
     }
 
+    let show_cw_phonetic = store.get_bool("settings/CandidateWin/Phonetic", true);
+    let show_prev_win_fixed = store.get_bool("settings/FixedLayout/ShowPrevWin", true);
+    let fixed_numpad = store.get_bool("settings/FixedLayout/NumberPad", true);
+
     config
         .set_suggestion_include_english(store.get_bool("settings/PreviewWin/IncludeEnglish", true));
-    config.set_phonetic_suggestion(store.get_bool("settings/CandidateWin/Phonetic", true));
+    config.set_phonetic_suggestion(show_cw_phonetic);
 
     // riti's premature defaults still point the user data tree at the legacy
     // openbangla-keyboard name (src/engine/riti/src/config.rs); pin it to the
@@ -66,17 +79,21 @@ pub fn map_store(config: &mut RitiConfig, store: &Store) -> Viewport {
     let viewport = Viewport {
         candidates_horizontal: store.get_bool("settings/CandidateWin/Horizontal", true),
         enter_key_closes_prev_win: store.get_bool("settings/EnterKeyClosesPrevWin", false),
+        layout_path,
+        show_cw_phonetic,
+        show_prev_win_fixed,
+        fixed_numpad,
     };
 
     // Fixed layout / preview behaviour and the remaining toggles, mirroring
     // the old cfg_bool() call block.
-    config.set_fixed_suggestion(store.get_bool("settings/FixedLayout/ShowPrevWin", true));
+    config.set_fixed_suggestion(show_prev_win_fixed);
     config.set_fixed_automatic_vowel(store.get_bool("settings/FixedLayout/AutoVowelForm", true));
     config.set_fixed_automatic_chandra(store.get_bool("settings/FixedLayout/AutoChandraPos", true));
     config.set_fixed_traditional_kar(store.get_bool("settings/FixedLayout/TraditionalKar", false));
     config.set_fixed_old_kar_order(store.get_bool("settings/FixedLayout/OldKarOrder", false));
     config.set_fixed_old_reph(store.get_bool("settings/FixedLayout/OldReph", true));
-    config.set_fixed_numpad(store.get_bool("settings/FixedLayout/NumberPad", true));
+    config.set_fixed_numpad(fixed_numpad);
     config.set_ansi_encoding(store.get_bool("settings/ANSI", false));
     config.set_smart_quote(store.get_bool("settings/SmartQuoting", true));
 

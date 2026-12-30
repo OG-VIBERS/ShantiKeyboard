@@ -20,7 +20,7 @@ NOTE: Shanti Keyboard এখনো experimental এবং সক্রিয়�
 
 == স্ক্রিনশট
 
-.GNOME-এ ক্যান্ডিডেট সাজেশন উইন্ডো ও ফ্লোটিং টপ বারসহ phonetic বাংলা টাইপিং
+.GNOME-এ ক্যান্ডিডেট সাজেশন বারসহ phonetic বাংলা টাইপিং
 image::docs/screenshots/1.jpg[Shanti Keyboard typing Bangla phonetically on GNOME with candidate suggestions and floating top bar]
 
 .দ্রুত লেআউট পরিবর্তন, লেআউট ভিউয়ার ও সেটিংসের জন্য ফ্লোটিং টপ বার
@@ -29,10 +29,10 @@ image::docs/screenshots/3.jpg[Shanti Keyboard floating top bar]
 .UniBijoy বাংলা লেআউটসহ বিল্ট-ইন কিবোর্ড লেআউট ভিউয়ার
 image::docs/screenshots/2.jpg[Shanti Keyboard UniBijoy fixed Bangla keyboard layout viewer with Normal and AltGr views]
 
-.সেটিংস — General পছন্দসমূহ
+.লেআউট পরিবর্তন পছন্দসমূহ
 image::docs/screenshots/4.jpg[Shanti Keyboard General settings dialog]
 
-.সেটিংস — Fixed কিবোর্ড লেআউট অপশন
+.সেটিংস
 image::docs/screenshots/5.jpg[Shanti Keyboard Fixed layout settings dialog with Bangla composition options]
 
 == সম্পূর্ণ Rust-এ তৈরি
@@ -57,7 +57,11 @@ Shanti Keyboard সম্পূর্ণ **Rust** ভাষায় লেখ�
 * **Avro Phonetic** ও **Khipro** দিয়ে phonetic (transliteration) ইনপুট।
 * Fixed লেআউট: **Avro Easy**, **Borno**, **Munir Optima**, **National
   (Jatiya)**, **Probhat** এবং **UniBijoy**।
-* অতিরিক্ত আরবি phonetic টাইপিংয়ের জন্য বিল্ট-ইন **Kyo Arabic** লেআউট।
+* **Kyo (Arabic)** phonetic এবং **Arabic Standard (PC 101)** fixed লেআউট
+  বান্ডল করা আছে (ডিফল্টভাবে নিষ্ক্রিয়; Settings → Layouts থেকে চালু করুন)।
+* অফলাইন **ইংরেজি**, **আরবি** ও **বাংলা** অভিধান এবং স্ট্যাটিক কনটেক্সট
+  বিগ্রাম (কোনো পার্সোনালাইজেশন বা নেটওয়ার্ক অ্যাক্সেস নেই), যা ব্যাকগ্রাউন্ডে
+  লোড হয় যাতে স্টার্টআপ দ্রুত থাকে।
 * ডিফল্টভাবে Unicode আউটপুট; চাইলে **ANSI (পুরনো Bijoy)** এনকোডিং।
 * Phonetic ইনপুটের জন্য অভিধানভিত্তিক সাজেশনসহ ক্যান্ডিডেট উইন্ডো —
   অনুভূমিক বা উল্লম্ব, ঐচ্ছিক ইংরেজি সাজেশন এবং ক্লিক করে ক্যান্ডিডেট
@@ -325,11 +329,29 @@ https://github.com/OpenBangla/OpenBangla-Keyboard[OpenBangla Keyboard]-এর
 regex, অটোকারেক্ট ও ফন্ট) রাখা হয়েছে; দুটোই নিজস্ব লাইসেন্সের অধীনে।
 অ্যাপ্লিকেশনের বাকি অংশ — GUI, ইঞ্জিন state machine,
 সেটিংস ও পাথ হ্যান্ডলিং, লেআউট মডেল, ডেস্কটপ ইন্টিগ্রেশন এবং libibus
-shell — এই রিপোজিটরিতে রক্ষণাবেক্ষণ করা হয়। Avro Phonetic-এর আচরণ
-`riti`-এর ব্যবহার করা `okkhor` crate থেকে আসে। রাখা ইঞ্জিন ও ডেটার
-স্বীকৃতি OpenBangla Keyboard ও `riti` অবদানকারীদের প্রাপ্য।
+shell — এই রিপোজিটরিতে রক্ষণাবেক্ষণ করা হয়।
+
+* **আপস্ট্রিম কোডবেস ও ইঞ্জিন**:
+  https://github.com/OG-VIBERS/ShantiMobile[ShantiMobile] (GPL-3.0-or-later),
+  https://github.com/OpenBangla/OpenBangla-Keyboard[OpenBangla Keyboard]
+  (GPL-3.0-or-later),
+  https://github.com/OpenBangla/riti[`riti`] (GPL-3.0-or-later),
+  https://github.com/OpenBangla/okkhor[`okkhor`] (GPL-3.0-or-later) এবং
+  https://www.omicronlab.com/avro-keyboard.html[Avro Keyboard] (OmicronLab,
+  MPL-2.0)।
+* **লেআউট, অভিধান ও ফন্ট**:
+  **Kyo Arabic Phonetic** — Abdullah Al Mahmud
+  (https://www.facebook.com/almahmud1234[Facebook], GPL-3.0-or-later);
+  **Arabic Standard (PC 101)** — ShantiMobile (GPL-3.0-or-later);
+  বাংলা অভিধান, suffix ও regex ডেটা — OpenBangla / `riti` অবদানকারী;
+  অফলাইন 50k ইংরেজি ও আরবি শব্দতালিকা এবং বিগ্রাম টেবিল —
+  https://github.com/hermitdave/FrequencyWords[HermitDave FrequencyWords]
+  (MIT / CC-BY-SA); এবং **Kalpurush** বাংলা ফন্ট (SIL OFL)।
+* **লাইব্রেরি ও টুলকিট**: GTK4 ও libadwaita (`gtk4-rs`, `libadwaita-rs`),
+  IBus, `libxkbcommon`, `serde`, `serde_json` এবং `zstd`।
 
 == লাইসেন্স
 
 এই প্রকল্প GNU General Public License version 3 বা তার পরবর্তী সংস্করণের
-অধীনে লাইসেন্সকৃত।
+(`GPL-3.0-or-later`) অধীনে লাইসেন্সকৃত। বান্ডল করা লেআউট, অভিধান, ফন্ট ও
+থার্ড-পার্টি লাইব্রেরিগুলো নিজ নিজ মূল লাইসেন্সের অধীনে থাকে।
