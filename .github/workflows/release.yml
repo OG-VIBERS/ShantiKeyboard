@@ -4,6 +4,7 @@ on:
   push:
     tags:
       - "shanti-alpha.*"
+      - "shanti-beta.*"
 
 permissions:
   contents: read
@@ -241,10 +242,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" \
-            --title "Shanti Keyboard ${GITHUB_REF_NAME}" \
-            --prerelease \
-            --notes-file .github/release-notes.md
+          if [[ "$GITHUB_REF_NAME" == shanti-alpha.* ]]; then
+            gh release create "$GITHUB_REF_NAME" \
+              --title "Shanti Keyboard ${GITHUB_REF_NAME}" \
+              --prerelease \
+              --notes-file .github/release-notes.md
+          else
+            gh release create "$GITHUB_REF_NAME" \
+              --title "Shanti Keyboard ${GITHUB_REF_NAME}" \
+              --notes-file .github/release-notes.md
+          fi
 
       - name: Upload release assets
         env:

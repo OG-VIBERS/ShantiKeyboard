@@ -1,5 +1,5 @@
 # Change Log
-## [Unreleased]
+## shanti-beta.1
 
 * **Aligned `GPL-3.0-or-later` license metadata and expanded upstream credits.** Updated all 8 `crates/*/Cargo.toml` manifests to `GPL-3.0-or-later`, expanded the About dialog with full upstream attribution (ShantiMobile, OpenBangla Keyboard, `riti`, `okkhor`, OmicronLab Avro, Abdullah Al Mahmud for Kyo, HermitDave FrequencyWords, Kalpurush, and GTK4/libadwaita/IBus/Rust crates), and synced `README.adoc` and `README.bn.adoc`.
 
