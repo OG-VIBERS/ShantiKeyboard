@@ -40,7 +40,7 @@ Build state defaults to the XDG cache directory. The wrapper requires
 
 ## Build and validation boundaries
 
-CI builds the IBus Flatpak for x86_64 and aarch64 as downloadable artifacts; tagged alpha releases attach direct-download Flatpak bundles, with checksums and provenance attestations. Passing build/package workflows do not prove real desktop input, setup recovery, reboot persistence or cross-distribution compatibility.
+CI builds the IBus Flatpak for x86_64 and aarch64 as downloadable artifacts; tagged alpha and beta releases attach direct-download Flatpak bundles, with checksums and provenance attestations. Passing build/package workflows do not prove real desktop input, setup recovery, reboot persistence or cross-distribution compatibility.
 
 The IBus Flatpak is published both as a signed OSTree repository (install via `shanti-ibus.flatpakref`) and as direct-download bundles; releases are Flatpak-only. Bundles and install descriptors are listed on the [GitHub Releases](https://github.com/OG-VIBERS/ShantiKeyboard/releases) page. See [Installation](Installation.md), [Development](Development.md), and the [Flatpak guide](../../tools/flatpak/README.md).
 

@@ -4,7 +4,7 @@ English | link:README.bn.adoc[বাংলা]
 
 **Fast Bangla (Bengali) keyboard and input method for GNOME on Linux — written entirely in Rust.**
 
-image:https://img.shields.io/badge/platform-Linux-333333?logo=linux&logoColor=white[Linux] image:https://img.shields.io/badge/desktop-GNOME-41CD52?logo=gnome&logoColor=white[GNOME] image:https://img.shields.io/badge/input%20method-IBus-0F6CBD[IBus] image:https://img.shields.io/badge/distribution-Flatpak-064F8C[Flatpak] image:https://img.shields.io/badge/UI-GTK4-41CD52?logo=gnome&logoColor=white[GTK4] image:https://img.shields.io/badge/written%20in-Rust-CE422B?logo=rust&logoColor=white[Rust]
+image:https://img.shields.io/badge/release-shanti--beta.1-0F6CBD[Public Beta shanti-beta.1,link=https://github.com/OG-VIBERS/ShantiKeyboard/releases/tag/shanti-beta.1] image:https://img.shields.io/badge/platform-Linux-333333?logo=linux&logoColor=white[Linux] image:https://img.shields.io/badge/desktop-GNOME-41CD52?logo=gnome&logoColor=white[GNOME] image:https://img.shields.io/badge/input%20method-IBus-0F6CBD[IBus] image:https://img.shields.io/badge/distribution-Flatpak-064F8C[Flatpak] image:https://img.shields.io/badge/UI-GTK4-41CD52?logo=gnome&logoColor=white[GTK4] image:https://img.shields.io/badge/written%20in-Rust-CE422B?logo=rust&logoColor=white[Rust]
 
 Shanti Keyboard is an open-source **Bangla (Bengali) input method for Linux**
 built for **GNOME and IBus** and written **100% in Rust**.
@@ -14,8 +14,9 @@ and includes popular phonetic and fixed keyboard layouts (**Avro Phonetic**,
 **Borno**, and **Munir Optima**), a candidate suggestion window, autocorrect,
 layout tools, and a settings app.
 
-NOTE: Shanti Keyboard is experimental software under active development. Back
-up important data, and report problems in this repository's issue tracker.
+NOTE: Shanti Keyboard is now in **public beta**
+(link:https://github.com/OG-VIBERS/ShantiKeyboard/releases/tag/shanti-beta.1[`shanti-beta.1`]).
+Back up important data, and report problems in this repository's issue tracker.
 
 == Screenshots
 
@@ -82,22 +83,36 @@ Optional switches that control how fixed layouts compose Bangla text:
 === Layout tools
 
 * **Layout viewer**: painted keycaps for fixed layouts with Normal and AltGr
-  views, the layout's own reference image for phonetic layouts, and layout
-  details (name, version, developer and comment).
+  views, `Kalpurush, Sans` font fallback for Bangla and Arabic glyphs, the
+  layout's own reference image for phonetic layouts, a rule reference view for
+  **Kyo (Arabic)** phonetic, and layout details (name, version, developer and
+  comment).
 * **Install a layout**: import Avro Keyboard 5 `.avrolayout` files or Shanti
   `.json` layouts. Converted layouts are saved to your user layout folder and
   appear in the layout menu.
 
 === GNOME integration and controls
 
-* **Top bar**: change layout, view the current layout, open settings, open the
-  about dialogs and quit. Drag the bar to move it.
+* **Floating top bar**: compact Adwaita rounded toolbar with a 6-dot drag
+  grip, configurable size (**Small**, **Medium**, **Large**), and a layout
+  selector popover with a segmented **Unicode | ANSI** switcher that filters
+  disabled layouts. Switch layout, view the current layout, open settings, open
+  the about dialogs and quit.
+* **Companion GNOME Shell extension** (`shanti-indicator@shanti.org`, GNOME
+  Shell 48–51): persistent top-bar panel indicator (**Color Icon**,
+  **Symbolic**, or **Glyph** `শ`) with popup menu, Wayland window rules
+  (**Always on Top**, **Always on Visible Workspace**, **Hide from Activities
+  Overview**), and configurable global shortcuts (kbd:[Super+Alt+L] Cycle
+  Keyboard Layout, kbd:[Super+Alt+U] Toggle Unicode / ANSI, kbd:[Super+Alt+T]
+  Toggle Floating Top Bar) with OSD feedback. See
+  link:docs/GNOME-EXTENSION.md[GNOME Shell extension guide].
 * **GNOME IBus setup** from the app: shows integration status, registers or
   repairs the user-level component, launcher and systemd drop-in, restarts
   GNOME's IBus service, and removes the integration again.
 * **Settings save as you change them** — there is no Apply button.
-* **CLI checks**: `--version`, `--check-data` and `--help`; `--setup-system`
-  registers the GNOME input source non-interactively.
+* **CLI checks and actions**: `--version` (`-v`), `--check-data`,
+  `--setup-system`, `--settings`, `--layout-viewer`, `--show-topbar`,
+  `--hide-topbar`, `--tray`, `--quit`, and `--help` (`-h`).
 
 == Install Shanti Keyboard on Linux
 
@@ -105,7 +120,8 @@ Requirements: Linux with GNOME and IBus, plus Flatpak with the Flathub remote.
 
 === Signed repository (recommended)
 
-Install from the signed Shanti repository so the app receives updates:
+Install the latest public beta (`shanti-beta.1`) from the signed Shanti
+repository so the app receives future updates via `flatpak update --user`:
 
 [source,bash]
 ----
@@ -118,8 +134,9 @@ fetches if it is not installed yet.
 === Direct bundle
 
 Download the bundle for your architecture (`shanti-ibus-x86_64.flatpak` or
-`shanti-ibus-aarch64.flatpak`) from the
-link:https://github.com/OG-VIBERS/ShantiKeyboard/releases[GitHub Releases]
+`shanti-ibus-aarch64.flatpak`) from the latest public beta (`shanti-beta.1`) on
+the
+link:https://github.com/OG-VIBERS/ShantiKeyboard/releases/latest[GitHub Releases]
 page and install it:
 
 [source,bash]
@@ -133,8 +150,8 @@ Use the `aarch64` bundle on ARM64 systems.
 
 . Launch **Shanti Keyboard (IBus)** from the app grid. A floating top bar
   appears.
-. Click the gear button to open **Settings**, go to **GNOME IBus
-  Integration** and select **Set up / repair**.
+. Click the gear button to open **Settings**, go to **System & IBus → GNOME
+  IBus Integration** and select **Set up / repair**.
 . Open **GNOME Settings → Keyboard → Input Sources → Add Input Source** and
   choose **Shanti**.
 . Switch input sources with kbd:[Super+Space] (the GNOME default) or from the
@@ -170,8 +187,10 @@ your user autocorrect file, and **Clear** empties the two fields.
 === View a layout
 
 Click the view button in the top bar. Fixed layouts offer **Normal View** and
-**AltGr View**; phonetic layouts show the layout's reference image. The info
-button opens the layout's details.
+**AltGr View** with `Kalpurush, Sans` font fallback for Bangla and Arabic
+glyphs; phonetic layouts show the layout's reference image (or the rule
+reference view for **Kyo (Arabic)**). The info button opens the layout's
+details.
 
 === About and quit
 
@@ -184,13 +203,53 @@ The icon menu in the top bar opens **About current keyboard layout** and
 |===
 |Page |Option |What it controls
 
+|Layouts
+|Layout Preview
+|Inline preview of the active keyboard layout.
+
+|Layouts
+|Active Layout
+|Switch the active layout and toggle per-layout enable/disable checkboxes.
+
+|Layouts
+|Install a Layout…
+|Import Avro Keyboard 5 `.avrolayout` or Shanti `.json` layout files.
+
+|Appearance
+|Show Floating Top Bar
+|Shows or hides the floating top bar window.
+
+|Appearance
+|Bar Size
+|Sets the floating top bar size (**Small**, **Medium**, or **Large**).
+
+|Appearance
+|Always on Top
+|Keeps the floating top bar above other windows (requires GNOME Shell extension).
+
+|Appearance
+|Always on Visible Workspace
+|Pins the floating top bar across all workspaces (requires GNOME Shell extension).
+
+|Appearance
+|Hide from Activities Overview
+|Excludes the floating top bar from Activities Overview (requires GNOME Shell extension).
+
+|Appearance
+|Indicator Icon Style
+|Top-bar panel icon style: **Color Icon**, **Symbolic**, or **Glyph** (`শ`) (requires GNOME Shell extension).
+
+|General
+|Smart quoting
+|Uses typographic quotation marks instead of straight quotes.
+
 |General
 |Enter key closes preview window
 |Closes the preview-window suggestion list when you press Enter.
 
 |General
-|Smart quoting
-|Uses typographic quotation marks instead of straight quotes.
+|Encoding
+|Unicode output, or ANSI output for legacy Bijoy applications.
 
 |General
 |Candidate window orientation
@@ -201,8 +260,8 @@ The icon menu in the top bar opens **About current keyboard layout** and
 |Shows English suggestions alongside Bangla candidates.
 
 |General
-|Encoding
-|Unicode output, or ANSI output for legacy Bijoy applications.
+|Global Shortcuts
+|Configure **Cycle Keyboard Layout** (kbd:[Super+Alt+L]), **Toggle Unicode / ANSI** (kbd:[Super+Alt+U]), and **Toggle Floating Top Bar** (kbd:[Super+Alt+T]) (requires GNOME Shell extension).
 
 |Phonetic
 |Show candidate window
@@ -210,47 +269,43 @@ The icon menu in the top bar opens **About current keyboard layout** and
 
 |Phonetic
 |Manage AutoCorrect entries
-|Opens the autocorrect editor.
+|Opens the inline autocorrect editor.
 
-|Fixed
+|Fixed Layouts
 |Show preview window
 |Shows preview-window suggestions for fixed layouts.
 
-|Fixed
-|Auto vowel form
-|Automatic vowel-form composition.
-
-|Fixed
-|Auto chandra position
-|Automatic chandrabindu placement.
-
-|Fixed
-|Old reph
-|Uses the old reph form.
-
-|Fixed
-|Traditional kar joining
-|Uses traditional kar joining.
-
-|Fixed
+|Fixed Layouts
 |Number pad
-|Enables number-pad input for fixed layouts.
+|Type Bangla digits from the numeric keypad.
 
-|Fixed
+|Fixed Layouts
 |Kar order
 |Modern or old kar ordering.
 
-|GNOME IBus Integration
-|Integration status
-|Reports whether the user-level registration and GNOME IBus service are present.
+|Fixed Layouts
+|Auto vowel form
+|Automatic vowel-form composition.
 
-|GNOME IBus Integration
-|Set up / repair
-|Writes or repairs the component, launcher and systemd drop-in, then restarts GNOME IBus.
+|Fixed Layouts
+|Auto chandra position
+|Automatic chandrabindu placement.
 
+|Fixed Layouts
+|Old reph
+|Uses the old reph form.
+
+|Fixed Layouts
+|Traditional kar joining
+|Uses traditional kar joining.
+
+|System & IBus
 |GNOME IBus Integration
-|Remove integration
-|Removes the user-level registration and restarts GNOME IBus.
+|Shows integration status and provides **Set up / repair** and **Remove integration**.
+
+|System & IBus
+|Diagnostics
+|Shows the runtime data check and configuration file path (`~/.config/Shanti/Shanti.conf`).
 |===
 
 == Files and data
@@ -276,7 +331,7 @@ The icon menu in the top bar opens **About current keyboard layout** and
 
 == Uninstall
 
-. Open **Settings → GNOME IBus Integration → Remove integration**.
+. Open **Settings → System & IBus → GNOME IBus Integration → Remove integration**.
 . If Shanti is still listed, remove it in **GNOME Settings → Keyboard →
   Input Sources**.
 . Uninstall the app:
@@ -313,6 +368,7 @@ link:docs/wiki/Development.md[development guide] for details.
 * link:docs/wiki/Troubleshooting.md[Troubleshooting]
 * link:docs/wiki/Uninstallation.md[Uninstallation details]
 * link:tools/flatpak/README.md[Flatpak guide]
+* link:docs/GNOME-EXTENSION.md[Companion GNOME Shell extension guide]
 * link:docs/README.md[Documentation index]
 * link:https://github.com/OG-VIBERS/ShantiKeyboard/issues[Issue tracker]
 

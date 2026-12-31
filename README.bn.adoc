@@ -4,7 +4,7 @@ link:README.adoc[English] | বাংলা
 
 **Linux-এ GNOME-এর জন্য দ্রুত বাংলা (Bengali) কিবোর্ড ও ইনপুট মেথড — সম্পূর্ণ Rust-এ লেখা।**
 
-image:https://img.shields.io/badge/platform-Linux-333333?logo=linux&logoColor=white[Linux] image:https://img.shields.io/badge/desktop-GNOME-41CD52?logo=gnome&logoColor=white[GNOME] image:https://img.shields.io/badge/input%20method-IBus-0F6CBD[IBus] image:https://img.shields.io/badge/distribution-Flatpak-064F8C[Flatpak] image:https://img.shields.io/badge/UI-GTK4-41CD52?logo=gnome&logoColor=white[GTK4] image:https://img.shields.io/badge/written%20in-Rust-CE422B?logo=rust&logoColor=white[Rust]
+image:https://img.shields.io/badge/release-shanti--beta.1-0F6CBD[Public Beta shanti-beta.1,link=https://github.com/OG-VIBERS/ShantiKeyboard/releases/tag/shanti-beta.1] image:https://img.shields.io/badge/platform-Linux-333333?logo=linux&logoColor=white[Linux] image:https://img.shields.io/badge/desktop-GNOME-41CD52?logo=gnome&logoColor=white[GNOME] image:https://img.shields.io/badge/input%20method-IBus-0F6CBD[IBus] image:https://img.shields.io/badge/distribution-Flatpak-064F8C[Flatpak] image:https://img.shields.io/badge/UI-GTK4-41CD52?logo=gnome&logoColor=white[GTK4] image:https://img.shields.io/badge/written%20in-Rust-CE422B?logo=rust&logoColor=white[Rust]
 
 Shanti Keyboard (শান্তি কিবোর্ড) হলো **Linux-এ GNOME ও IBus**-এর জন্য একটি
 ওপেন-সোর্স **বাংলা (Bengali) ইনপুট মেথড**, যা **সম্পূর্ণ
@@ -15,8 +15,9 @@ Flatpak অ্যাপ হিসেবে বিতরণ করা হয় �
 সাজেশন উইন্ডো, অটোকারেক্ট, লেআউট টুল এবং সেটিংস অ্যাপ
 রয়েছে।
 
-NOTE: Shanti Keyboard এখনো experimental এবং সক্রিয়ভাবে উন্নয়নাধীন। গুরুত্বপূর্ণ
-ডেটা ব্যাকআপ রাখুন এবং সমস্যা এই রিপোজিটরির issue tracker-এ জানান।
+NOTE: Shanti Keyboard এখন **পাবলিক বিটা** পর্যায়ে
+(link:https://github.com/OG-VIBERS/ShantiKeyboard/releases/tag/shanti-beta.1[`shanti-beta.1`])।
+গুরুত্বপূর্ণ ডেটা ব্যাকআপ রাখুন এবং সমস্যা এই রিপোজিটরির issue tracker-এ জানান।
 
 == স্ক্রিনশট
 
@@ -84,24 +85,36 @@ Fixed লেআউটে বাংলা লেখা নিয়ন্ত্�
 === লেআউট টুল
 
 * **লেআউট ভিউয়ার**: fixed লেআউটের জন্য আঁকা কীক্যাপ ও Normal/AltGr
-  ভিউ, phonetic লেআউটের জন্য লেআউটের নিজস্ব ছবি, এবং লেআউটের বিবরণ
-  (নাম, সংস্করণ, ডেভেলপার ও মন্তব্য)।
+  ভিউ, বাংলা ও আরবি গ্লিফের জন্য `Kalpurush, Sans` ফন্ট ফলব্যাক, phonetic
+  লেআউটের জন্য লেআউটের নিজস্ব ছবি, **Kyo (Arabic)** phonetic-এর জন্য নিয়ম
+  রেফারেন্স ভিউ এবং লেআউটের বিবরণ (নাম, সংস্করণ, ডেভেলপার ও মন্তব্য)।
 * **লেআউট ইনস্টল**: Avro Keyboard 5 `.avrolayout` ফাইল বা Shanti `.json`
   লেআউট ইমপোর্ট করুন। রূপান্তরিত লেআউট আপনার ব্যবহারকারী লেআউট ফোল্ডারে
   সেভ হয় এবং লেআউট মেনুতে দেখা যায়।
 
 === GNOME ইন্টিগ্রেশন ও নিয়ন্ত্রণ
 
-* **টপ বার**: লেআউট বদলানো, বর্তমান লেআউট দেখা, সেটিংস খোলা, about
-  ডায়ালগ খোলা এবং অ্যাপ বন্ধ করা। বারটি টেনে সরানো যায়।
+* **ফ্লোটিং টপ বার**: 6-dot ড্র্যাগ গ্রিপসহ কমপ্যাক্ট Adwaita রাউন্ডেড
+  টুলবার, পরিবর্তনযোগ্য সাইজ (**Small**, **Medium**, **Large**), এবং
+  নিষ্ক্রিয় লেআউট ফিল্টারসহ সেগমেন্টেড **Unicode | ANSI** সুইচারযুক্ত লেআউট
+  সিলেক্টর পপওভার। লেআউট বদলানো, বর্তমান লেআউট দেখা, সেটিংস খোলা, about
+  ডায়ালগ খোলা এবং অ্যাপ বন্ধ করা যায়।
+* **সহযোগী GNOME Shell এক্সটেনশন** (`shanti-indicator@shanti.org`, GNOME
+  Shell 48–51): পপআপ মেনুসহ টপ-বার প্যানেল ইন্ডিকেটর (**Color Icon**,
+  **Symbolic**, বা **Glyph** `শ`), Wayland উইন্ডো নিয়ম (**Always on Top**,
+  **Always on Visible Workspace**, **Hide from Activities Overview**), এবং
+  OSD ফিডব্যাকসহ পরিবর্তনযোগ্য গ্লোবাল শর্টকাট (kbd:[Super+Alt+L] লেআউট
+  পরিবর্তন, kbd:[Super+Alt+U] Unicode / ANSI টগল, kbd:[Super+Alt+T] ফ্লোটিং
+  টপ বার টগল)। বিস্তারিত:
+  link:docs/GNOME-EXTENSION.md[GNOME Shell এক্সটেনশন গাইড]।
 * অ্যাপ থেকে **GNOME IBus সেটআপ**: ইন্টিগ্রেশন স্ট্যাটাস দেখায়,
   ব্যবহারকারী-পর্যায়ের component, launcher ও systemd drop-in তৈরি বা
   মেরামত করে, GNOME-এর IBus সার্ভিস রিস্টার্ট করে এবং ইন্টিগ্রেশন
   সরিয়ে ফেলে।
 * **সেটিংস বদলালেই সেভ হয়** — Apply বাটন নেই।
-* **CLI চেক**: `--version`, `--check-data` ও `--help`;
-  `--setup-system` ইন্টারঅ্যাকটিভ না হয়েই GNOME ইনপুট সোর্স রেজিস্টার
-  করে।
+* **CLI চেক ও অ্যাকশন**: `--version` (`-v`), `--check-data`,
+  `--setup-system`, `--settings`, `--layout-viewer`, `--show-topbar`,
+  `--hide-topbar`, `--tray`, `--quit` এবং `--help` (`-h`)।
 
 == Linux-এ Shanti Keyboard ইনস্টল
 
@@ -109,7 +122,8 @@ Fixed লেআউটে বাংলা লেখা নিয়ন্ত্�
 
 === সাইন করা রিপোজিটরি (প্রস্তাবিত)
 
-সাইন করা Shanti রিপোজিটরি থেকে ইনস্টল করুন, যাতে অ্যাপ আপডেট পায়:
+সাইন করা Shanti রিপোজিটরি থেকে সর্বশেষ পাবলিক বিটা (`shanti-beta.1`) ইনস্টল
+করুন, যাতে `flatpak update --user`-এর মাধ্যমে ভবিষ্যতের আপডেট পাওয়া যায়:
 
 [source,bash]
 ----
@@ -122,8 +136,8 @@ flatpak install --user https://og-vibers.github.io/ShantiKeyboard/shanti-ibus.fl
 === সরাসরি বান্ডল
 
 নিজের architecture-এর বান্ডল (`shanti-ibus-x86_64.flatpak` বা
-`shanti-ibus-aarch64.flatpak`)
-link:https://github.com/OG-VIBERS/ShantiKeyboard/releases[GitHub Releases]
+`shanti-ibus-aarch64.flatpak`) সর্বশেষ পাবলিক বিটা (`shanti-beta.1`)-এর জন্য
+link:https://github.com/OG-VIBERS/ShantiKeyboard/releases/latest[GitHub Releases]
 থেকে ডাউনলোড করে ইনস্টল করুন:
 
 [source,bash]
@@ -137,8 +151,8 @@ ARM64 সিস্টেমে `aarch64` বান্ডল ব্যবহা�
 
 . অ্যাপ গ্রিড থেকে **Shanti Keyboard (IBus)** চালু করুন। একটি ফ্লোটিং
   টপ বার দেখা যাবে।
-. গিয়ার বাটনে ক্লিক করে **Settings** খুলুন, **GNOME IBus Integration**-এ
-  যান এবং **Set up / repair** বাছাই করুন।
+. গিয়ার বাটনে ক্লিক করে **Settings** খুলুন, **System & IBus → GNOME IBus
+  Integration**-এ যান এবং **Set up / repair** বাছাই করুন।
 . **GNOME Settings → Keyboard → Input Sources → Add Input Source** খুলে
   **Shanti** বাছাই করুন।
 . kbd:[Super+Space] (GNOME-এর ডিফল্ট) বা টপ প্যানেলের input-source মেনু
@@ -174,9 +188,10 @@ ARM64 সিস্টেমে `aarch64` বান্ডল ব্যবহা�
 
 === লেআউট দেখা
 
-টপ বারের view বাটনে ক্লিক করুন। Fixed লেআউটে **Normal View** ও
-**AltGr View** পাওয়া যায়; phonetic লেআউটে লেআউটের রেফারেন্স ছবি দেখা
-যায়। info বাটনে লেআউটের বিবরণ খোলে।
+টপ বারের view বাটনে ক্লিক করুন। Fixed লেআউটে বাংলা ও আরবি গ্লিফের জন্য
+`Kalpurush, Sans` ফন্ট ফলব্যাকসহ **Normal View** ও **AltGr View** পাওয়া যায়;
+phonetic লেআউটে লেআউটের রেফারেন্স ছবি (অথবা **Kyo (Arabic)**-এর জন্য নিয়ম
+রেফারেন্স ভিউ) দেখা যায়। info বাটনে লেআউটের বিবরণ খোলে।
 
 === About ও quit
 
@@ -189,13 +204,53 @@ ARM64 সিস্টেমে `aarch64` বান্ডল ব্যবহা�
 |===
 |পৃষ্ঠা |অপশন |কী নিয়ন্ত্রণ করে
 
+|Layouts
+|Layout Preview
+|সক্রিয় কিবোর্ড লেআউটের ইনলাইন প্রিভিউ।
+
+|Layouts
+|Active Layout
+|সক্রিয় লেআউট পরিবর্তন এবং প্রতিটি লেআউট চালু/বন্ধ করার চেকবক্স।
+
+|Layouts
+|Install a Layout…
+|Avro Keyboard 5 `.avrolayout` বা Shanti `.json` লেআউট ফাইল ইমপোর্ট করুন।
+
+|Appearance
+|Show Floating Top Bar
+|ফ্লোটিং টপ বার উইন্ডো দেখায় বা লুকায়।
+
+|Appearance
+|Bar Size
+|ফ্লোটিং টপ বারের আকার নির্ধারণ করে (**Small**, **Medium**, বা **Large**)।
+
+|Appearance
+|Always on Top
+|ফ্লোটিং টপ বারকে অন্য উইন্ডোর ওপরে রাখে (GNOME Shell এক্সটেনশন প্রয়োজন)।
+
+|Appearance
+|Always on Visible Workspace
+|সব ওয়ার্কস্পেসে ফ্লোটিং টপ বার দেখায় (GNOME Shell এক্সটেনশন প্রয়োজন)।
+
+|Appearance
+|Hide from Activities Overview
+|Activities Overview থেকে ফ্লোটিং টপ বার লুকায় (GNOME Shell এক্সটেনশন প্রয়োজন)।
+
+|Appearance
+|Indicator Icon Style
+|টপ-বার প্যানেল আইকন ধরন: **Color Icon**, **Symbolic**, বা **Glyph** (`শ`) (GNOME Shell এক্সটেনশন প্রয়োজন)।
+
+|General
+|Smart quoting
+|সোজা কোটের বদলে টাইপোগ্রাফিক কোটেশন মার্ক ব্যবহার করে।
+
 |General
 |Enter key closes preview window
 |Enter চাপলে প্রিভিউ-উইন্ডোর সাজেশন তালিকা বন্ধ করে।
 
 |General
-|Smart quoting
-|সোজা কোটের বদলে টাইপোগ্রাফিক কোটেশন মার্ক ব্যবহার করে।
+|Encoding
+|Unicode আউটপুট, অথবা পুরনো Bijoy অ্যাপের জন্য ANSI আউটপুট।
 
 |General
 |Candidate window orientation
@@ -206,8 +261,8 @@ ARM64 সিস্টেমে `aarch64` বান্ডল ব্যবহা�
 |বাংলার পাশাপাশি ইংরেজি সাজেশন দেখায়।
 
 |General
-|Encoding
-|Unicode আউটপুট, অথবা পুরনো Bijoy অ্যাপের জন্য ANSI আউটপুট।
+|Global Shortcuts
+|**Cycle Keyboard Layout** (kbd:[Super+Alt+L]), **Toggle Unicode / ANSI** (kbd:[Super+Alt+U]) এবং **Toggle Floating Top Bar** (kbd:[Super+Alt+T]) নির্ধারণ করুন (GNOME Shell এক্সটেনশন প্রয়োজন)।
 
 |Phonetic
 |Show candidate window
@@ -215,47 +270,43 @@ ARM64 সিস্টেমে `aarch64` বান্ডল ব্যবহা�
 
 |Phonetic
 |Manage AutoCorrect entries
-|অটোকারেক্ট এডিটর খোলে।
+|ইনলাইন অটোকারেক্ট এডিটর খোলে।
 
-|Fixed
+|Fixed Layouts
 |Show preview window
 |Fixed লেআউটে প্রিভিউ-উইন্ডোর সাজেশন দেখায়।
 
-|Fixed
-|Auto vowel form
-|স্বয়ংক্রিয় ভাওয়েল ফর্ম গঠন।
-
-|Fixed
-|Auto chandra position
-|স্বয়ংক্রিয় চন্দ্রবিন্দু স্থাপন।
-
-|Fixed
-|Old reph
-|পুরনো রেফ রূপ ব্যবহার করে।
-
-|Fixed
-|Traditional kar joining
-|ঐতিহ্যবাহী কার যুক্তকরণ ব্যবহার করে।
-
-|Fixed
+|Fixed Layouts
 |Number pad
-|Fixed লেআউটে নাম্বার প্যাড ইনপুট চালু করে।
+|নিউমেরিক কিপ্যাড থেকে বাংলা সংখ্যা টাইপ করে।
 
-|Fixed
+|Fixed Layouts
 |Kar order
 |আধুনিক বা পুরনো কার ক্রম।
 
-|GNOME IBus Integration
-|Integration status
-|ব্যবহারকারী-পর্যায়ের রেজিস্ট্রেশন ও GNOME IBus সার্ভিস আছে কি না জানায়।
+|Fixed Layouts
+|Auto vowel form
+|স্বয়ংক্রিয় ভাওয়েল ফর্ম গঠন।
 
-|GNOME IBus Integration
-|Set up / repair
-|component, launcher ও systemd drop-in তৈরি বা মেরামত করে, তারপর GNOME IBus রিস্টার্ট করে।
+|Fixed Layouts
+|Auto chandra position
+|স্বয়ংক্রিয় চন্দ্রবিন্দু স্থাপন।
 
+|Fixed Layouts
+|Old reph
+|পুরনো রেফ রূপ ব্যবহার করে।
+
+|Fixed Layouts
+|Traditional kar joining
+|ঐতিহ্যবাহী কার যুক্তকরণ ব্যবহার করে।
+
+|System & IBus
 |GNOME IBus Integration
-|Remove integration
-|ব্যবহারকারী-পর্যায়ের রেজিস্ট্রেশন সরিয়ে GNOME IBus রিস্টার্ট করে।
+|ইন্টিগ্রেশন স্ট্যাটাস দেখায় এবং **Set up / repair** ও **Remove integration** দেয়।
+
+|System & IBus
+|Diagnostics
+|রানটাইম ডেটা চেক ও কনফিগারেশন ফাইলের পাথ (`~/.config/Shanti/Shanti.conf`) দেখায়।
 |===
 
 == ফাইল ও ডেটা
@@ -281,7 +332,7 @@ ARM64 সিস্টেমে `aarch64` বান্ডল ব্যবহা�
 
 == আনইনস্টল
 
-. **Settings → GNOME IBus Integration → Remove integration** চালান।
+. **Settings → System & IBus → GNOME IBus Integration → Remove integration** চালান।
 . Shanti এখনো তালিকায় থাকলে **GNOME Settings → Keyboard → Input
   Sources** থেকে সরিয়ে দিন।
 . অ্যাপ আনইনস্টল করুন:
@@ -317,6 +368,7 @@ link:docs/wiki/Development.md[ডেভেলপমেন্ট গাইড]।
 * link:docs/wiki/Troubleshooting.md[সমস্যা সমাধান]
 * link:docs/wiki/Uninstallation.md[আনইনস্টলের বিস্তারিত]
 * link:tools/flatpak/README.md[Flatpak গাইড]
+* link:docs/GNOME-EXTENSION.md[সহযোগী GNOME Shell এক্সটেনশন গাইড]
 * link:docs/README.md[ডকুমেন্টেশন সূচি]
 * link:https://github.com/OG-VIBERS/ShantiKeyboard/issues[Issue tracker]
 
