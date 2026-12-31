@@ -7,8 +7,9 @@ and IBus. It ships a GNOME IBus Flatpak (`org.shanti.ShantiIbus`) built on the
 GNOME 51 runtime. Windows and macOS are out of scope. Fcitx-specific code and
 workflows live on the separate `fcitx-support` branch.
 
-Development happens on `develop`, which is the only branch. Release tags match
-`shanti-alpha.*`. The canonical repository is
+Active development happens on `develop`; public beta releases are cut from
+`beta`. Release tags match `shanti-alpha.*` (prereleases) and `shanti-beta.*`
+(public beta / latest releases). The canonical repository is
 <https://github.com/OG-VIBERS/ShantiKeyboard>.
 
 ## Repository map
@@ -125,11 +126,13 @@ mapping defect.
 
 ## Releases
 
-Pushing a `shanti-alpha.*` tag builds x86_64 and aarch64 IBus Flatpak bundles
-with checksums and provenance attestations, publishes the signed OSTree
-repository, and attaches the bundles to a GitHub prerelease. Release
-preparation updates `CHANGELOG.md` and `release-tag.txt`; `version.txt` remains
-at the inherited upstream version.
+Pushing a `shanti-alpha.*` or `shanti-beta.*` tag builds x86_64 and aarch64
+IBus Flatpak bundles with checksums and provenance attestations, publishes the
+signed OSTree repository, and attaches the bundles to a GitHub release
+(`shanti-alpha.*` as a prerelease; `shanti-beta.*` as a full/latest release).
+Release preparation updates `CHANGELOG.md`, `.github/release-notes.md`,
+`data/org.shanti.ShantiKeyboard.metainfo.xml`, and `release-tag.txt`;
+`version.txt` remains at the inherited upstream version.
 
 ## Conventions
 

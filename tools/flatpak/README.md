@@ -2,8 +2,9 @@
 
 Shanti Keyboard is distributed as an IBus Flatpak for GNOME. The direct
 release bundles are named `shanti-ibus-x86_64.flatpak` for Intel/AMD and
-`shanti-ibus-aarch64.flatpak` for ARM64. Download them from the
-[GitHub Releases](https://github.com/OG-VIBERS/ShantiKeyboard/releases)
+`shanti-ibus-aarch64.flatpak` for ARM64. Download the latest public beta
+(`shanti-beta.1`) from the
+[GitHub Releases](https://github.com/OG-VIBERS/ShantiKeyboard/releases/latest)
 page.
 
 ## GTK rewrite development environment
@@ -84,8 +85,8 @@ if you installed from the hosted `.flatpakref`.
    ```
 
 3. Launch **Shanti Keyboard (IBus)** from the app grid.
-4. Open the app's **Settings** → **GNOME IBus Integration** and select
-   **Set up / repair**. Confirm the action.
+4. Open the app's **Settings** → **System & IBus** → **GNOME IBus Integration**
+   and select **Set up / repair**. Confirm the action.
 5. Open **GNOME Settings → Keyboard → Input Sources → Add Input Source**, then
    select **Shanti**.
 6. Select Shanti from the input menu and try typing Bangla in another app.
@@ -99,8 +100,8 @@ implemented; see [Project Status](../../docs/STATUS.md) (G3).
 
 ### Remove
 
-1. In the app, open **Settings → GNOME IBus Integration → Remove integration**
-   and confirm. This removes Shanti's GNOME registration. If the app is
+1. In the app, open **Settings → System & IBus → GNOME IBus Integration →
+   Remove integration** and confirm. This removes Shanti's GNOME registration. If the app is
    unavailable, see [uninstallation](../../docs/wiki/Uninstallation.md) for the
    managed file paths and manual cleanup guidance.
 2. If **Shanti** remains in GNOME's input-source list, remove it in
@@ -142,6 +143,8 @@ aarch64 and uploads downloadable artifacts named
 
 ```sh
 gh -R OG-VIBERS/ShantiKeyboard run list --branch develop
+# or for the public beta branch:
+gh -R OG-VIBERS/ShantiKeyboard run list --branch beta
 gh -R OG-VIBERS/ShantiKeyboard run download <run-id> \
   -n shanti-ibus-flatpak-x86_64 -D /tmp/shanti-flatpak-test
 flatpak install --user --reinstall /tmp/shanti-flatpak-test/shanti-ibus-x86_64.flatpak

@@ -1,7 +1,7 @@
 # Shanti Keyboard — Project Status and Gap Register
 
-**Last audited:** 2026-12-26 (preparing `shanti-alpha.1.9`; real-session GNOME Bengali typing, Arabic→Shanti switching, and clean GNOME account setup confirmed working by the maintainer).
-**Development branch:** `develop` (the only branch).
+**Last audited:** 2026-12-31 (`shanti-beta.1` public beta released from `beta` and verified on the hosted Flatpak remote; real-session GNOME Bengali typing, Arabic→Shanti switching, and clean GNOME account setup confirmed working by the maintainer).
+**Branches:** `develop` (active development) and `beta` (public beta releases).
 **Scope of this register:** GNOME + IBus only. Fcitx lives on the separate
 `fcitx-support` branch; Windows and macOS are out of scope.
 
@@ -47,7 +47,7 @@ deleted. Releases are Flatpak-only.
 | Engine | Rust libibus shell renders `shanti-core` | `crates/shanti-ibus/src/main.rs` |
 | Crates | `shanti-config`, `shanti-paths`, `shanti-keysyms`, `shanti-core`, `shanti-layout`, `shanti-desktop`, `shanti-gui`, `shanti-ibus` | `crates/*/Cargo.toml` |
 | Distribution | Flatpak-only build/install; portable path deleted | `tools/build.sh`, `CHANGELOG.md` |
-| Release | `shanti-beta.1` prepared on `beta`; `.flatpakref` live and commits carry the collection binding | `release-tag.txt`, `.github/release-notes.md` |
+| Release | `shanti-beta.1` published from `beta` (full/latest release); `.flatpakref` live and verified with `ostree.collection-binding = org.shanti.ShantiIbus` | `release-tag.txt`, `.github/release-notes.md` |
 | Fcitx | Out of branch scope; no Fcitx sources remain on `develop` | `docs/REWRITE-PLAN.md:8` |
 | Settings | `$XDG_CONFIG_HOME/Shanti/Shanti.conf`, QSettings INI | `crates/shanti-paths/src/lib.rs:99-107` |
 | Data | `~/.local/share/shanti-keyboard` | `crates/shanti-paths/src/lib.rs:63-66` |

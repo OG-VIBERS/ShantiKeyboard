@@ -1,6 +1,7 @@
 # Development — Shanti Keyboard
 
-Development happens on `develop` (the only branch). Flatpak is the only
+Active development happens on `develop`, and public beta releases are cut from
+`beta`. Flatpak is the only
 supported build and distribution format.
 
 ## Flatpak (primary build target)
@@ -88,9 +89,10 @@ For Flatpak work, follow [the IBus Flatpak guide](../../tools/flatpak/README.md)
 
 ## Release workflow
 
-The release workflow is configured for tags matching `shanti-alpha.*`. It
-builds signed-update-ready IBus Flatpak bundles for x86_64 and aarch64,
-generates checksums and provenance attestations, publishes the signed OSTree
-repository, then attaches the bundles and install descriptors to a GitHub
-prerelease. The hosted repository is live; see the
-[Flatpak guide](../../tools/flatpak/README.md).
+The release workflow is configured for tags matching `shanti-alpha.*` and
+`shanti-beta.*`. It builds signed-update-ready IBus Flatpak bundles for x86_64
+and aarch64, generates checksums and provenance attestations, publishes the
+signed OSTree repository, then attaches the bundles and install descriptors to a
+GitHub release (`shanti-alpha.*` tags are marked as prereleases; `shanti-beta.*`
+tags publish as full/latest public releases). The hosted repository is live; see
+the [Flatpak guide](../../tools/flatpak/README.md).
